@@ -33,8 +33,8 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 <div id="hud"><div class="hudside"><strong id="pname">PLAYER</strong><div class="health"><div id="ph"></div></div><div class="small" id="ps">100 HP · 3 lives</div><div class="small">ULTIMATE <span id="pc">0%</span></div><div class="charge"><div id="pcbar"></div></div></div>
 <div class="hudside hudright"><strong id="ename">COMPUTER</strong><div class="health"><div id="eh"></div></div><div class="small" id="es">100 HP · 3 lives</div><div class="small">ULTIMATE <span id="ec">0%</span></div><div class="charge"><div id="ecbar"></div></div></div></div>
 <canvas id="game" width="960" height="540"></canvas><div id="message">Build your ultimate meter by landing hits and taking hits!</div>
-<div class="controls"><button onclick="mobile('left')">◀</button><button onclick="mobile('right')">▶</button><button onclick="mobile('up')">▲ AIM</button><button onclick="mobile('down')">▼ AIM</button><button onclick="mobile('jump')">JUMP</button><button onclick="mobile('attack')">ATTACK</button><button onclick="mobile('downAttack')">▼ DOWN SMASH</button><button onclick="mobile('special')">SPECIAL</button><button onclick="mobile('shield')">SHIELD</button><button onclick="mobile('ultimate')">ULTIMATE</button></div>
-<p class="small">A / D OR ARROWS MOVE · HOLD ↑ / ↓ WHILE ATTACKING TO AIM · SPACE JUMP · J ATTACK · H DOWN SMASH · K SPECIAL · L SHIELD · U ULTIMATE</p><button onclick="back()">QUIT MATCH</button>
+<div class="controls"><button onclick="mobile('left')">◀</button><button onclick="mobile('right')">▶</button><button onclick="mobile('up')">▲ AIM</button><button onclick="mobile('down')">▼ AIM</button><button onclick="mobile('jump')">JUMP</button><button onclick="mobile('attack')">ATTACK</button><button onclick="mobile('downAttack')">▼ DOWN B · WIZARD FOOT</button><button onclick="mobile('special')">SPECIAL</button><button onclick="mobile('shield')">SHIELD</button><button onclick="mobile('ultimate')">ULTIMATE</button></div>
+<p class="small">A / D OR ARROWS MOVE · SPACE JUMP · J ATTACK · H DOWN B (WIZARD FOOT) · K SPECIAL · L SHIELD · U ULTIMATE</p><button onclick="back()">QUIT MATCH</button>
 </div>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
@@ -46,7 +46,7 @@ const themes={sky:{top:"#47b8ed",bottom:"#e0f7ff"},space:{top:"#080c35",bottom:"
 function choose(c){selected=c;document.getElementById("menu").classList.add("hidden");document.getElementById("arenas").classList.remove("hidden")}
 function showArenas(){document.getElementById("menu").classList.add("hidden");document.getElementById("arenas").classList.remove("hidden")}
 function back(){running=false;document.getElementById("battle").classList.add("hidden");document.getElementById("arenas").classList.add("hidden");document.getElementById("menu").classList.remove("hidden")}
-function makeFighter(x,c){return{x,y:350,vx:0,vy:0,w:42,h:100,color:c,hp:100,lives:3,damage:0,jumps:0,face:c==="blue"?1:-1,attack:0,specialCooldown:0,shield:0,invincible:0,combo:0,charge:0,ultAnim:0,spin:0,rotation:0,spin:0,spinRemaining:0,hitFlash:0,landBounce:0,stun:0,iceDash:0,iceDashHit:false,megaRush:0,megaHits:0,spawn:0,wasGrounded:false}}
+function makeFighter(x,c){return{x,y:78,vx:0,vy:0,w:42,h:100,color:c,hp:100,lives:3,damage:0,jumps:0,face:c==="blue"?1:-1,attack:0,attackType:"",downBTimer:0,downBHit:false,downBMode:"",specialCooldown:0,shield:0,invincible:0,combo:0,charge:0,ultAnim:0,spin:0,rotation:0,spinRemaining:0,hitFlash:0,landBounce:0,stun:0,iceDash:0,iceDashHit:false,megaRush:0,megaHits:0,spawn:0,wasGrounded:false}}
 function start(a){arena=a;player=makeFighter(260,selected);enemy=makeFighter(660,selected==="blue"?"red":"blue");player.face=1;enemy.face=-1;projectiles=[];particles=[];effects=[];smashBall=null;smashBallTimer=420;koEffect=null;frame=0;running=true;matchEnding=false;document.getElementById("arenas").classList.add("hidden");document.getElementById("battle").classList.remove("hidden");document.getElementById("pname").textContent=selected==="blue"?"BLUE LEMON FROST":"WATERMELON SPLASH";document.getElementById("ename").textContent=enemy.color==="blue"?"BLUE LEMON FROST":"WATERMELON SPLASH";requestAnimationFrame(loop)}
 function drawBackground(){let t=themes[arena],g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,t.top);g.addColorStop(1,t.bottom);ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
 if(arena==="space"){for(let i=0;i<100;i++){ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.arc((i*137)%960,(i*83)%450,1+i%3,0,Math.PI*2);ctx.fill()}ctx.fillStyle="#7064bb55";ctx.beginPath();ctx.arc(760,100,85,0,Math.PI*2);ctx.fill()}
@@ -60,12 +60,12 @@ function burst(x,y,color,count=14){for(let i=0;i<count;i++)particles.push({x,y,v
 function addEffect(x,y,color,radius,width=8,life=25){effects.push({x,y,color,radius,width,life,max:life})}
 function drawBottle(f){ctx.save();ctx.translate(f.x+f.w/2,f.y+f.h/2);ctx.rotate(f.rotation);ctx.globalAlpha=f.invincible>0&&frame%8<4?.48:1;ctx.fillStyle="#06112666";ctx.beginPath();ctx.ellipse(0,f.h/2+3,25,7,0,0,Math.PI*2);ctx.fill();let img=images[f.color];if(img.complete&&img.naturalWidth){let ratio=img.naturalWidth/img.naturalHeight,h=100,w=h*ratio;if(w>48){w=48;h=w/ratio}ctx.shadowColor=f.color==="blue"?"#65eaff":"#ff6c77";ctx.shadowBlur=13;ctx.drawImage(img,-w/2,-h/2,w,h);ctx.shadowBlur=0}else{ctx.fillStyle=f.color==="blue"?"#36cfff":"#ff5b70";ctx.fillRect(-19,-45,38,90)}
 if(f.shield>0){ctx.strokeStyle="#a9ffff";ctx.lineWidth=4;ctx.shadowColor="#a9ffff";ctx.shadowBlur=20;ctx.beginPath();ctx.ellipse(0,0,35,60,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}
-if(f.attack>0||f.megaRush>0){ctx.lineWidth=f.color==="red"?8:5;ctx.strokeStyle=f.color==="blue"?"#a9faff":"#ffb1c1";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;ctx.beginPath();if(f.attackType==="down"){ctx.moveTo(-8,35);ctx.quadraticCurveTo(0,72,8,88);ctx.lineTo(24,67);ctx.moveTo(8,88);ctx.lineTo(-8,68)}else{ctx.arc(38,-8,34,-1.1,1.1)}ctx.stroke();ctx.shadowBlur=0}
+if(f.attack>0||f.megaRush>0){ctx.lineWidth=f.color==="red"?8:5;ctx.strokeStyle=f.color==="blue"?"#a9faff":"#ffb1c1";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;ctx.beginPath();if(f.attackType==="wizardFoot"){ctx.moveTo(8,8);ctx.quadraticCurveTo(48,15,58,48);ctx.lineTo(38,42);ctx.moveTo(58,48);ctx.lineTo(65,27)}else{ctx.arc(38,-8,34,-1.1,1.1)}ctx.stroke();ctx.shadowBlur=0}
 if(f.ultAnim>0){ctx.strokeStyle=f.color==="blue"?"#b7faff":"#ffb0cf";ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=22;ctx.beginPath();ctx.arc(0,0,55+Math.sin(frame*.5)*8,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}
 ctx.restore()}
 function hit(target,damage,direction,force=1,aimY=0){if(target.invincible>0||target.shield>0)return false;let actual=target.color==="red"?damage*.9:damage;target.hp-=actual;target.damage+=actual;target.charge=Math.min(100,target.charge+actual*.9);if(target===player)enemy.charge=Math.min(100,enemy.charge+actual*.4);else player.charge=Math.min(100,player.charge+actual*.4);target.vx=direction*(4+target.damage*.045)*force*(target.color==="red"?.86:1);target.vy=aimY!==0?aimY*(5+target.damage*.035)*force:-4.5*force;target.invincible=30;target.hitFlash=9;target.stun=8;target.spin=direction*.22*force;burst(target.x+20,target.y+45,"#ffffff",12);if(target.hp<=0)loseLife(target);return true}
 function triggerKO(f){let bolts=[];for(let b=0;b<7;b++){let x=45+b*145+(Math.random()*35-17),y=-20;let pts=[[x,y]];for(let n=0;n<7;n++){x+=(Math.random()-.5)*65;y+=75+Math.random()*25;pts.push([x,y])}bolts.push(pts)}koEffect={life:42,max:42,bolts,who:f===player?"PLAYER":"COMPUTER"};document.getElementById("message").textContent="⚡ K.O. — "+koEffect.who+" BLASTED OUT!"}
-function loseLife(f){if(matchEnding)return;triggerKO(f);f.lives--;if(f.lives<=0){matchEnding=true;setTimeout(()=>{running=false;alert(f===enemy?"YOU WIN!":"COMPUTER WINS!");back()},700);return}f.hp=100;f.damage=0;f.charge=Math.min(100,f.charge+12);f.x=f===player?250:670;f.y=300;f.vx=0;f.vy=0;f.rotation=0;f.invincible=100;f.spawn=45;f.jumps=0}
+function loseLife(f){if(matchEnding)return;triggerKO(f);f.lives--;if(f.lives<=0){matchEnding=true;setTimeout(()=>{running=false;alert(f===enemy?"YOU WIN!":"COMPUTER WINS!");back()},700);return}f.hp=100;f.damage=0;f.charge=Math.min(100,f.charge+12);f.x=f===player?250:670;f.y=78;f.vx=0;f.vy=0;f.rotation=0;f.invincible=110;f.spawn=55;f.jumps=0;f.wasGrounded=false;f.downBTimer=0;f.downBHit=false}
 function jump(f){if(!running||f.jumps>=2||f.spawn>0)return;f.vy=f.jumps===0?-11.5:-10.5;f.jumps++;if(f.jumps===2){f.spinRemaining=Math.PI*2;f.spin=f.face*.48;burst(f.x+20,f.y+50,f.color==="blue"?"#a9faff":"#ff9dbd",14)}}
 function aimDirection(f){
 let up=keys.arrowup||keys.w||mobileKeys.up,down=keys.arrowdown||keys.s||mobileKeys.down;
@@ -74,11 +74,53 @@ let x=right?1:left?-1:f.face,y=up?-1:down?1:0;
 if(y!==0&&!left&&!right)x=0;
 return{x,y};
 }
-function attack(f,target,down=false){if(!running||f.attack>0||f.spawn>0||f.stun>0)return;f.attack=f.color==="blue"?13:20;f.attackType=down?"down":"normal";f.combo++;
-let aim=down?{x:0,y:1}:aimDirection(f),dx=(target.x+20)-(f.x+20),dy=(target.y+45)-(f.y+50),range=f.color==="blue"?112:125;
-let aligned=down?(Math.abs(dx)<88&&dy>5&&dy<175):(aim.y===0?(Math.abs(dy)<105&&dx*aim.x> -18&&dx*aim.x<range):(Math.abs(dx)<88&&dy*aim.y> -25&&dy*aim.y<125));
-if(aligned){let dmg=down?(f.color==="blue"?13:15):(f.color==="blue"?7+(f.combo%3===0?3:0):11);let landed=hit(target,dmg,down?0:(aim.x||Math.sign(dx)||f.face),down?1.35:(f.color==="red"?1.1:1),aim.y);if(landed&&down){target.vy=13+target.damage*.025;addEffect(target.x+20,target.y+75,f.color==="blue"?"#9ffaff":"#ff9dbd",58,7,18);burst(target.x+20,target.y+90,f.color==="blue"?"#9ffaff":"#ff9dbd",20);}}
+function attack(f,target,down=false){
+if(!running||f.attack>0||f.spawn>0||f.stun>0)return;
+f.combo++;
+if(down){
+  // Down-B is a Wizard's Foot-style special for BOTH bottle characters.
+  // On the ground it is a fast forward kick; in the air it dives diagonally down-forward.
+  const grounded=f.wasGrounded;
+  f.attack=grounded?22:25;
+  f.attackType="wizardFoot";
+  f.downBTimer=grounded?12:17;
+  f.downBHit=false;
+  f.downBMode=grounded?"ground":"air";
+  f.vx=grounded?f.face*12:f.face*7.2;
+  if(!grounded)f.vy=Math.max(f.vy,10.5);
+  burst(f.x+20+f.face*22,f.y+55,f.color==="blue"?"#a9faff":"#ff9dbd",18);
+  addEffect(f.x+20+f.face*25,f.y+65,f.color==="blue"?"#a9faff":"#ff9dbd",62,8,18);
+  return;
 }
+f.attack=f.color==="blue"?13:20;
+f.attackType="normal";
+let aim=aimDirection(f),dx=(target.x+20)-(f.x+20),dy=(target.y+45)-(f.y+50),range=f.color==="blue"?112:125;
+let aligned=aim.y===0?(Math.abs(dy)<105&&dx*aim.x> -18&&dx*aim.x<range):(Math.abs(dx)<88&&dy*aim.y> -25&&dy*aim.y<125);
+if(aligned){let dmg=f.color==="blue"?7+(f.combo%3===0?3:0):11;hit(target,dmg,aim.x||Math.sign(dx)||f.face,f.color==="red"?1.1:1,aim.y);}
+}
+function updateWizardFoot(f,target){
+  if(f.downBTimer<=0||f.downBHit)return;
+  f.downBTimer--;
+  const dx=(target.x+target.w/2)-(f.x+f.w/2);
+  const dy=(target.y+target.h/2)-(f.y+f.h/2);
+  const forward=dx*f.face;
+  const closeX=f.downBMode==="ground"?(forward>-12&&forward<112):(forward>-8&&forward<105);
+  const closeY=f.downBMode==="ground"?Math.abs(dy)<88:(dy>5&&dy<165);
+  if(closeX&&closeY){
+    const color=f.color==="blue"?"#a9faff":"#ff9dbd";
+    const landed=hit(target,f.downBMode==="ground"?15:17,f.face,f.downBMode==="ground"?1.55:1.65,f.downBMode==="ground"?-0.25:1);
+    if(landed){
+      f.downBHit=true;
+      target.vx=f.face*(f.downBMode==="ground"?13:8);
+      target.vy=f.downBMode==="ground"?-7:15+target.damage*.025;
+      target.spin=f.face*.42;target.stun=16;target.invincible=34;
+      addEffect(target.x+target.w/2,target.y+target.h/2,color,82,10,23);
+      burst(target.x+target.w/2,target.y+target.h/2,color,28);
+      document.getElementById("message").textContent=f.downBMode==="ground"?"WIZARD'S FOOT — POWER KICK!":"WIZARD'S FOOT — METEOR KICK!";
+    }
+  }
+}
+
 function special(f){if(!running||f.specialCooldown>0||f.spawn>0||f.stun>0)return;f.specialCooldown=f.color==="blue"?105:95;let aim=aimDirection(f);if(f.color==="blue"){f.iceDash=16;f.iceDashHit=false;f.iceDashDirX=aim.x;f.iceDashDirY=aim.y;f.vy=aim.y*8;burst(f.x+20,f.y+55,"#a9faff",20);addEffect(f.x+20,f.y+55,"#a9faff",65,5,16)}
 else{projectiles.push({x:f.x+20+(aim.x||f.face)*25,y:f.y+42+aim.y*18,vx:(aim.x||0)*6.5+(aim.x===0?0:0),vy:aim.y*6.5+(aim.y===0?-2:0),owner:f,color:"red",life:95,bounces:aim.y===0?1:0,radius:15})}}
 function ultimate(f,target){if(!running||f.charge<100||f.spawn>0)return;f.charge=0;f.ultAnim=50;f.ultAnimType=f.color;
@@ -91,11 +133,12 @@ let aim=aimDirection(f);f.megaRush=34;f.megaHits=0;f.megaDirX=aim.x||f.face;f.me
 function updateFighter(f,other,isPlayer){if(f.invincible>0)f.invincible--;if(f.attack>0)f.attack--;if(f.specialCooldown>0)f.specialCooldown--;if(f.shield>0)f.shield--;if(f.hitFlash>0)f.hitFlash--;if(f.stun>0)f.stun--;if(f.ultAnim>0)f.ultAnim--;if(f.spawn>0)f.spawn--;
 let grounded=false;
 if(f.iceDash>0){let dx=(other.x+20)-(f.x+20),dy=(other.y+45)-(f.y+50),ax=f.iceDashDirX||0,ay=f.iceDashDirY||0;f.vx=ax*13;f.vy=ay*10;f.iceDash--;burst(f.x+20,f.y+55,"#a9faff",2);let close=Math.abs(dx)<62&&Math.abs(dy)<72;let aligned=(ax===0?Math.abs(dx)<62:Math.sign(dx)===ax)&&(ay===0||Math.sign(dy)===ay);if(!f.iceDashHit&&close&&aligned){let did=hit(other,13,ax||Math.sign(dx)||f.face,1.65,ay);if(did){other.vx=(ax||Math.sign(dx)||f.face)*13;other.vy=ay!==0?ay*12:-5;f.iceDashHit=true;addEffect(other.x+20,other.y+50,"#b8faff",80,8,22);burst(other.x+20,other.y+45,"#b8faff",26)}}}
+updateWizardFoot(f,other);
 if(f.megaRush>0){f.megaRush--;f.vx=f.megaDirX*9.5;f.vy=f.megaDirY*7;f.rotation+=f.megaDirX*.34;if(frame%7===0&&Math.abs((other.x+20)-(f.x+20))<82&&Math.abs(f.y-other.y)<110){if(hit(other,5,f.face,.85)){f.megaHits++;burst(other.x+20,other.y+50,"#ff9dbd",12)}}if(f.megaRush===0){f.vx=f.megaDirX*5;f.vy=f.megaDirY*5;f.rotation=0;if(Math.abs((other.x+20)-(f.x+20))<120&&Math.abs(f.y-other.y)<135)hit(other,12,f.megaDirX,1.6,f.megaDirY)}}
 let left=isPlayer?(keys.a||keys.arrowleft||mobileKeys.left):false,right=isPlayer?(keys.d||keys.arrowright||mobileKeys.right):false;
-if(f.stun===0&&f.iceDash===0&&f.megaRush===0&&f.spawn===0){if(isPlayer){if(left){f.vx-=.78;f.face=-1}if(right){f.vx+=.78;f.face=1}}
-else{let diff=other.x-f.x,level=document.getElementById("difficulty").value;if(Math.abs(diff)>78){f.vx+=Math.sign(diff)*(f.color==="blue"?.42:.34);f.face=Math.sign(diff)}let chance=level==="hard"?.025:level==="medium"?.015:.008;if(Math.random()<chance&&f.jumps<2&&f.y>100)jump(f);if(Math.abs(diff)<105&&f.attack===0&&Math.random()<(level==="hard"?.045:.027))attack(f,other);if(Math.abs(diff)<340&&f.specialCooldown===0&&Math.random()<(level==="hard"?.012:.006))special(f);if(f.charge>=100&&Math.random()<.008)ultimate(f,other)}}
-if(f.shield>0){f.vx*=.72}else if(f.iceDash===0&&f.megaRush===0){f.vx*=.84}
+if(f.stun===0&&f.iceDash===0&&f.megaRush===0&&f.downBTimer===0&&f.spawn===0){if(isPlayer){if(left){f.vx-=.78;f.face=-1}if(right){f.vx+=.78;f.face=1}}
+else{let diff=other.x-f.x,level=document.getElementById("difficulty").value;if(Math.abs(diff)>78){f.vx+=Math.sign(diff)*(f.color==="blue"?.42:.34);f.face=Math.sign(diff)}let chance=level==="hard"?.025:level==="medium"?.015:.008;if(Math.random()<chance&&f.jumps<2&&f.y>100)jump(f);if(Math.abs(diff)<105&&f.attack===0&&Math.random()<(level==="hard"?.045:.027))attack(f,other);if(f.wasGrounded&&Math.abs(diff)<115&&f.attack===0&&Math.random()<(level==="hard"?.012:.006))attack(f,other,true);if(!f.wasGrounded&&diff*f.face>0&&diff*f.face<95&&f.attack===0&&Math.random()<(level==="hard"?.018:.009))attack(f,other,true);if(Math.abs(diff)<340&&f.specialCooldown===0&&Math.random()<(level==="hard"?.012:.006))special(f);if(f.charge>=100&&Math.random()<.008)ultimate(f,other)}}
+if(f.shield>0){f.vx*=.72}else if(f.iceDash===0&&f.megaRush===0&&f.downBTimer===0){f.vx*=.84}
 f.vx=Math.max(-15,Math.min(15,f.vx));f.x+=f.vx;f.vy+=.55;f.y+=f.vy;
 for(let p of platforms){if(f.vy>=0&&f.x+f.w>p.x&&f.x<p.x+p.w&&f.y+f.h>=p.y&&f.y+f.h-f.vy<=p.y){if(!f.wasGrounded&&f.jumps>0){f.landBounce=7;burst(f.x+20,p.y,"#d7faff",5)}f.y=p.y-f.h;f.vy=0;f.jumps=0;grounded=true}}
 f.wasGrounded=grounded;if(f.landBounce>0)f.landBounce--;
