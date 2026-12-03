@@ -3,115 +3,150 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QUIKSHOT - Platform Battle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUIKSHOT - Bottle Battle</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#11182e;color:white;font-family:Arial;text-align:center}
-h1{font-size:clamp(42px,8vw,75px);margin:15px 0 0;color:#00e5ff;text-shadow:0 0 22px #00bfff}
-h2{color:#ffdb45}
-button,select{border:0;border-radius:12px;padding:12px 18px;margin:6px;font-size:15px;font-weight:bold;cursor:pointer}
-button{background:#00d9ff;color:#10152b}
-button:hover{filter:brightness(1.2)}
-.screen{display:none;padding:12px}
+body{margin:0;background:#10152b;color:white;font-family:Arial,sans-serif;text-align:center}
+h1{font-size:clamp(42px,8vw,76px);margin:12px 0 0;color:#00e5ff;text-shadow:0 0 22px #00bfff}
+h2{color:#ffdf55}
+button,select{border:0;border-radius:12px;padding:13px 19px;margin:6px;font-size:16px;font-weight:bold;cursor:pointer}
+button{background:#00dcff;color:#10152b}
+button:hover{filter:brightness(1.15);transform:scale(1.04)}
+.screen{display:none;padding:15px}
 .screen.active{display:block}
-.panel{max-width:850px;margin:18px auto;background:#202b4a;padding:20px;border-radius:20px;border:2px solid #405780}
-.cards{display:flex;justify-content:center;flex-wrap:wrap;gap:15px}
-.card{width:210px;padding:12px;border-radius:18px;background:#29385d;border:3px solid #536a94;cursor:pointer}
+.panel{max-width:850px;margin:18px auto;background:#202b4a;padding:22px;border-radius:20px;border:2px solid #405780}
+.cards{display:flex;justify-content:center;flex-wrap:wrap;gap:16px}
+.card{width:220px;padding:14px;border-radius:18px;background:#29385d;border:3px solid #536a94;cursor:pointer}
 .card.selected{border-color:#00e5ff;box-shadow:0 0 20px #00cfff}
-.card img{height:140px;width:110px;object-fit:contain}
+.card img{height:145px;width:110px;object-fit:contain}
 .card h3{font-size:20px}
-.small{color:#b9c9e8;font-size:13px}
+.small{color:#c3d2ee;font-size:13px}
 #gameArea{width:min(96vw,960px);margin:auto}
-canvas{display:block;width:100%;aspect-ratio:16/9;background:#19284d;border:3px solid white;border-radius:14px;touch-action:none}
-#hud{display:flex;justify-content:space-between;gap:10px;margin:8px auto;max-width:960px}
+canvas{display:block;width:100%;aspect-ratio:16/9;border:3px solid white;border-radius:15px;touch-action:none;background:#233c73}
+#hud{display:flex;justify-content:space-between;gap:10px;max-width:960px;margin:8px auto}
 .hudbox{width:48%;background:#26365b;border-radius:12px;padding:8px}
 .percent{font-size:27px;font-weight:bold}
 .stocks{color:#ffe36c}
-#message{font-size:21px;color:#ffe36c;min-height:28px;font-weight:bold}
-#combo{font-size:18px;color:#55edff;min-height:24px}
+#message{font-size:22px;color:#ffe36c;min-height:28px;font-weight:bold}
+#combo{color:#6ff7ff;min-height:22px;font-weight:bold}
 #mobileControls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
-#mobileControls button{padding:12px;min-width:55px}
+#mobileControls button{min-width:58px;padding:12px}
+@media(max-width:600px){.card{width:145px}.card img{height:110px}}
 </style>
 </head>
 <body>
+
 <header>
 <h1>QUIKSHOT</h1>
-<h2>⚡ PLATFORM BATTLE ⚡</h2>
+<h2>⚡ BOTTLE BATTLE ⚡</h2>
 </header>
 
 <section id="menu" class="screen active">
-<div class="panel">
-<h2>CHOOSE YOUR BATTLE</h2>
-<button onclick="show('setup')">⚔️ VS COMPUTER</button>
-<button onclick="show('online')">🌐 ONLINE MULTIPLAYER</button>
-<p class="small">Fight, combo and launch your opponent out of the arena!</p>
-</div>
+ <div class="panel">
+  <h2>CHOOSE YOUR BATTLE</h2>
+  <button onclick="show('setup')">⚔️ VS COMPUTER</button>
+  <button onclick="show('online')">🌐 ONLINE MULTIPLAYER</button>
+  <p class="small">Jump, attack and launch your opponent!</p>
+ </div>
 </section>
 
 <section id="online" class="screen">
-<div class="panel">
-<h2>ONLINE MULTIPLAYER</h2>
-<p>Online battles are coming soon. A multiplayer server is needed to connect players.</p>
-<button onclick="show('menu')">BACK</button>
-</div>
+ <div class="panel">
+  <h2>ONLINE MULTIPLAYER</h2>
+  <p>Online battles are coming soon!</p>
+  <p class="small">Real online matches need a multiplayer server. This option is not connected yet.</p>
+  <button onclick="show('menu')">BACK</button>
+ </div>
 </section>
 
 <section id="setup" class="screen">
-<div class="panel">
-<h2>CHOOSE YOUR BOTTLE</h2>
-<div class="cards">
-<div class="card selected" id="blueCard" onclick="choose(0)">
-<img src="2.png" alt="Blue Lemon Frost">
-<h3>Blue Lemon Frost</h3><p>Fast and icy</p><b>❄️ Ice Blast</b>
-</div>
-<div class="card" id="redCard" onclick="choose(1)">
-<img src="1.png" alt="Watermelon Splash">
-<h3>Watermelon Splash</h3><p>Powerful and balanced</p><b>🍉 Melon Blast</b>
-</div>
-</div>
-<h2>CHOOSE ARENA</h2>
-<select id="arenaChoice">
-<option value="classic">Sky Platforms</option>
-<option value="space">Space Station</option>
-<option value="volcano">Volcano</option>
-<option value="neon">Neon City</option>
-</select>
-<br><button onclick="startGame()">START BATTLE!</button>
-<button onclick="show('menu')">BACK</button>
-</div>
+ <div class="panel">
+  <h2>CHOOSE YOUR BOTTLE</h2>
+  <div class="cards">
+   <div class="card selected" id="blueCard" onclick="choose(0)">
+    <img src="2.png" alt="Blue Lemon Frost">
+    <h3>Blue Lemon Frost</h3>
+    <p>Quick and icy attacks</p>
+    <b>❄️ ICE BLAST</b>
+   </div>
+   <div class="card" id="redCard" onclick="choose(1)">
+    <img src="1.png" alt="Watermelon Splash">
+    <h3>Watermelon Splash</h3>
+    <p>Powerful splash attacks</p>
+    <b>🍉 MELON BLAST</b>
+   </div>
+  </div>
+  <h2>CHOOSE YOUR ARENA</h2>
+  <select id="arenaChoice">
+   <option value="sky">☁️ Sky Islands</option>
+   <option value="space">🌌 Space Station</option>
+   <option value="ocean">🌊 Tropical Coast</option>
+   <option value="mountain">🏔️ Mountain Valley</option>
+  </select>
+  <br>
+  <button onclick="startGame()">START BATTLE!</button>
+  <button onclick="show('menu')">BACK</button>
+ </div>
 </section>
 
 <section id="game" class="screen">
-<div id="hud">
-<div class="hudbox">YOU<div class="percent" id="pPercent">0%</div><div class="stocks" id="pStocks">♥ ♥ ♥</div></div>
-<div class="hudbox">COMPUTER<div class="percent" id="ePercent">0%</div><div class="stocks" id="eStocks">♥ ♥ ♥</div></div>
-</div>
-<div id="gameArea"><canvas id="battle" width="960" height="540"></canvas></div>
-<div id="message">FIGHT!</div>
-<div id="combo"></div>
-<p class="small">A/D move · W jump · J attack · K special · Direction + J for different moves</p>
-<div id="mobileControls">
-<button onclick="moveMobile(-1)">◀</button>
-<button onclick="moveMobile(1)">▶</button>
-<button onclick="jump()">JUMP</button>
-<button onclick="attack()">ATTACK</button>
-<button onclick="special()">SPECIAL</button>
-</div>
-<button onclick="startGame()">RESTART</button>
-<button onclick="show('menu')">MAIN MENU</button>
+ <div id="hud">
+  <div class="hudbox">
+   <b>YOU</b>
+   <div class="percent" id="pPercent">0%</div>
+   <div>HP: <span id="pHP">100</span></div>
+   <div class="stocks" id="pStocks">♥ ♥ ♥</div>
+  </div>
+  <div class="hudbox">
+   <b>COMPUTER</b>
+   <div class="percent" id="ePercent">0%</div>
+   <div>HP: <span id="eHP">100</span></div>
+   <div class="stocks" id="eStocks">♥ ♥ ♥</div>
+  </div>
+ </div>
+
+ <div id="gameArea"><canvas id="battle" width="960" height="540"></canvas></div>
+ <div id="message">FIGHT!</div>
+ <div id="combo"></div>
+ <p class="small">A / D: Move · SPACE: Jump · J: Attack · K: Special · L: Shield</p>
+ <div id="mobileControls">
+  <button onclick="mobileMove(-1)">◀</button>
+  <button onclick="mobileMove(1)">▶</button>
+  <button onclick="jump()">JUMP</button>
+  <button onclick="attack()">ATTACK</button>
+  <button onclick="special()">SPECIAL</button>
+  <button onclick="shield()">SHIELD</button>
+ </div>
+ <button onclick="startGame()">RESTART</button>
+ <button onclick="show('menu')">MAIN MENU</button>
 </section>
 
 <script>
 const canvas=document.getElementById("battle");
 const ctx=canvas.getContext("2d");
-const imgs=[new Image(),new Image()];
-imgs[0].src="2.png";
-imgs[1].src="1.png";
 
-let selected=0,arena="classic",running=false,frame=0;
-let player,enemy,platforms=[],effects=[],keys={};
-let comboCount=0,comboTimer=0,lastDirection=0,lastTap=0;
+const bottles=[new Image(),new Image()];
+bottles[0].src="2.png";
+bottles[1].src="1.png";
+
+const backgrounds={
+ sky:"https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1400",
+ space:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1400",
+ ocean:"https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1400",
+ mountain:"https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1400"
+};
+const bgImages={};
+for(const name in backgrounds){
+ const im=new Image();
+ im.src=backgrounds[name];
+ bgImages[name]=im;
+}
+
+let selected=0,arena="sky",running=false,frame=0;
+let player,enemy,platforms=[],shots=[],particles=[];
+let keys={},mobileDirection=0;
+let combo=0,comboTimer=0;
 
 function show(id){
  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
@@ -123,41 +158,45 @@ function choose(i){
  document.getElementById("blueCard").classList.toggle("selected",i===0);
  document.getElementById("redCard").classList.toggle("selected",i===1);
 }
-function makeFighter(x,side,type){
- return {x,y:150,w:65,h:95,vx:0,vy:0,side,type,
- percent:0,stocks:3,ground:false,jumps:2,facing:side,
- attackTime:0,attackKind:"",attackDone:false,
- specialTime:0,invincible:0,hitCooldown:0,
- dashTime:0,comboStep:0,comboWait:0};
+function fighter(x,type){
+ return {
+  x,y:100,w:65,h:95,vx:0,vy:0,type,
+  percent:0,hp:100,stocks:3,
+  facing:type===0?1:-1,
+  ground:false,jumps:2,
+  attackTime:0,attackDone:false,comboStep:0,
+  specialCooldown:0,shieldTime:0,shieldCooldown:0,
+  invincible:0,hitCooldown:0
+ };
 }
-function buildPlatforms(){
+function makePlatforms(){
  const sets={
- classic:[
- {x:0,y:490,w:960,h:50},{x:110,y:370,w:190,h:18},
- {x:385,y:290,w:190,h:18},{x:660,y:370,w:190,h:18},
- {x:370,y:420,w:220,h:18}],
+ sky:[
+  {x:0,y:490,w:960,h:50},{x:100,y:380,w:200,h:18},
+  {x:380,y:290,w:200,h:18},{x:660,y:380,w:200,h:18},
+  {x:365,y:415,w:230,h:18}],
  space:[
- {x:0,y:490,w:960,h:50},{x:65,y:390,w:190,h:18},
- {x:315,y:310,w:170,h:18},{x:575,y:310,w:170,h:18},
- {x:720,y:390,w:180,h:18},{x:390,y:205,w:180,h:18}],
- volcano:[
- {x:0,y:490,w:960,h:50},{x:100,y:375,w:180,h:18},
- {x:390,y:300,w:180,h:18},{x:680,y:375,w:180,h:18},
- {x:260,y:215,w:145,h:18},{x:550,y:215,w:145,h:18}],
- neon:[
- {x:0,y:490,w:960,h:50},{x:70,y:405,w:190,h:18},
- {x:350,y:350,w:260,h:18},{x:700,y:405,w:190,h:18},
- {x:220,y:250,w:160,h:18},{x:580,y:250,w:160,h:18},
- {x:410,y:165,w:140,h:18}]
+  {x:0,y:490,w:960,h:50},{x:70,y:390,w:180,h:18},
+  {x:310,y:315,w:170,h:18},{x:580,y:315,w:170,h:18},
+  {x:740,y:390,w:170,h:18},{x:390,y:210,w:180,h:18}],
+ ocean:[
+  {x:0,y:490,w:960,h:50},{x:90,y:390,w:190,h:18},
+  {x:380,y:315,w:200,h:18},{x:680,y:390,w:190,h:18},
+  {x:260,y:225,w:160,h:18},{x:550,y:225,w:160,h:18}],
+ mountain:[
+  {x:0,y:490,w:960,h:50},{x:90,y:390,w:180,h:18},
+  {x:390,y:320,w:180,h:18},{x:690,y:390,w:180,h:18},
+  {x:260,y:225,w:150,h:18},{x:550,y:225,w:150,h:18}]
  };
  platforms=sets[arena];
 }
 function startGame(){
  arena=document.getElementById("arenaChoice").value;
- buildPlatforms();
- player=makeFighter(240,1,selected);
- enemy=makeFighter(655,-1,1-selected);
- effects=[];frame=0;comboCount=0;running=true;
+ makePlatforms();
+ player=fighter(245,selected);
+ enemy=fighter(650,1-selected);
+ shots=[];particles=[];combo=0;frame=0;
+ running=true;
  document.getElementById("message").textContent="FIGHT!";
  document.getElementById("combo").textContent="";
  updateHUD();show("game");
@@ -166,100 +205,120 @@ function startGame(){
 function updateHUD(){
  document.getElementById("pPercent").textContent=Math.floor(player.percent)+"%";
  document.getElementById("ePercent").textContent=Math.floor(enemy.percent)+"%";
+ document.getElementById("pHP").textContent=player.hp;
+ document.getElementById("eHP").textContent=enemy.hp;
  document.getElementById("pStocks").textContent="♥ ".repeat(player.stocks);
  document.getElementById("eStocks").textContent="♥ ".repeat(enemy.stocks);
 }
-function moveMobile(dir){player.vx=dir*5;player.facing=dir}
+function mobileMove(d){mobileDirection=d;player.vx=d*5;player.facing=d}
 function jump(){
  if(!running||player.jumps<=0)return;
- player.vy=-13;player.ground=false;player.jumps--;
-}
-function chooseAttack(){
- if(player.y<430&&!player.ground)return "air";
- if(keys.w||keys.arrowup)return "up";
- if(keys.s||keys.arrowdown)return "down";
- if(keys.a||keys.d||keys.arrowleft||keys.arrowright)return "side";
- return "jab";
+ player.vy=-13;
+ player.ground=false;
+ player.jumps--;
 }
 function attack(){
  if(!running||player.attackTime>0)return;
- const kind=chooseAttack();
- if(kind==="jab"){
-  player.comboStep=player.comboWait>0?(player.comboStep%3)+1:1;
-  player.comboWait=40;
- }
- player.attackKind=kind;
+ player.comboStep=player.comboTimer>0?(player.comboStep%3)+1:1;
+ player.comboTimer=38;
+ player.attackTime=18;
  player.attackDone=false;
- player.attackTime=kind==="side"?25:kind==="jab"?17:21;
 }
 function special(){
- if(!running||player.specialTime>0)return;
- player.specialTime=100;
- effects.push({type:"shot",x:player.x+player.w/2,y:player.y+40,
- vx:player.facing*7,owner:player,life:65,damage:5});
- document.getElementById("message").textContent=selected===0?"ICE BLAST!":"MELON BLAST!";
+ if(!running||player.specialCooldown>0)return;
+ player.specialCooldown=85;
+ shots.push({
+  x:player.x+player.w/2,y:player.y+40,
+  vx:player.facing*(player.type===0?10:8),
+  owner:player,damage:5,life:85,
+  color:player.type===0?"#68edff":"#ff557a",
+  radius:player.type===0?11:15
+ });
+ document.getElementById("message").textContent=
+ player.type===0?"❄️ ICE BLAST!":"🍉 MELON BLAST!";
+}
+function shield(){
+ if(!running||player.shieldCooldown>0)return;
+ player.shieldTime=40;
+ player.shieldCooldown=100;
 }
 document.addEventListener("keydown",e=>{
- const k=e.key.toLowerCase();keys[k]=true;
+ const k=e.key.toLowerCase();
+ keys[k]=true;
  if(e.repeat)return;
- if(k==="w"||k==="arrowup")jump();
+ if(k===" "||k==="w"||k==="arrowup"){e.preventDefault();jump()}
  if(k==="j")attack();
  if(k==="k")special();
+ if(k==="l")shield();
 });
 document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
-function hit(attacker,target,damage,power){
- if(target.invincible>0||target.hitCooldown>0)return;
- target.percent+=damage;
- const force=power+target.percent/65;
- target.vx=attacker.facing*force;
- target.vy=-force*.48;
- target.hitCooldown=22;
- target.ground=false;
- effects.push({type:"spark",x:target.x+30,y:target.y+35,life:14});
- updateHUD();
-}
-function physics(f){
+function physics(f,isPlayer){
  const oldBottom=f.y+f.h;
- f.vy+=.58;
- f.x+=f.vx;f.y+=f.vy;
- f.vx*=.84;f.ground=false;
+ f.vy+=0.6;
+ f.vy=Math.min(f.vy,16);
+ f.x+=f.vx;
+ f.y+=f.vy;
+ f.vx*=f.ground?0.78:0.94;
+ f.ground=false;
  for(const p of platforms){
   if(f.vy>=0&&oldBottom<=p.y+5&&f.y+f.h>=p.y&&
      f.x+f.w>p.x&&f.x<p.x+p.w){
    f.y=p.y-f.h;f.vy=0;f.ground=true;f.jumps=2;
   }
  }
- f.x=Math.max(-10,Math.min(905,f.x));
+ if(f.x<0){f.x=0;f.vx=0}
+ if(f.x+f.w>960){f.x=960-f.w;f.vx=0}
  if(f.invincible>0)f.invincible--;
  if(f.hitCooldown>0)f.hitCooldown--;
  if(f.attackTime>0)f.attackTime--;
- if(f.comboWait>0)f.comboWait--;
- if(f.specialTime>0)f.specialTime--;
+ if(f.specialCooldown>0)f.specialCooldown--;
+ if(f.shieldCooldown>0)f.shieldCooldown--;
+ if(f.shieldTime>0)f.shieldTime--;
+ if(f.comboTimer>0)f.comboTimer--;
 }
-function doAttack(f,target){
- if(f.attackTime===Math.floor(f.attackTime/1)&&!f.attackDone){
-  let active=f.attackKind==="jab"?f.attackTime>=7&&f.attackTime<=12:
-   f.attackTime>=9&&f.attackTime<=15;
-  if(active){
-   const dx=(target.x+32)-(f.x+32);
-   const dy=Math.abs(target.y-f.y);
-   const reach=f.attackKind==="side"?125:95;
-   if(Math.abs(dx)<reach&&dy<115&&Math.sign(dx)===f.facing){
-    let damage=4,power=3;
-    if(f.attackKind==="jab"){
-     damage=[3,3,4][(f.comboStep-1)%3];power=2.5;
-    }
-    if(f.attackKind==="side"){damage=6;power=4.5}
-    if(f.attackKind==="up"){damage=5;power=3.5}
-    if(f.attackKind==="down"){damage=5;power=3}
-    if(f.attackKind==="air"){damage=4;power=3.5}
-    hit(f,target,damage,power);
-    f.attackDone=true;
-    if(f===player&&f.attackKind==="jab"){
-     comboCount++;
-     document.getElementById("combo").textContent=comboCount+" HIT COMBO!";
-    }
+function hit(attacker,target,damage,power){
+ if(target.invincible>0||target.hitCooldown>0)return;
+ if(target.shieldTime>0){
+  target.shieldTime=0;
+  target.hitCooldown=12;
+  particles.push({x:target.x+32,y:target.y+40,life:15,color:"#8efaff"});
+  return;
+ }
+ target.hp-=damage;
+ target.percent+=damage;
+ const force=power+target.percent/70;
+ target.vx=attacker.facing*force;
+ target.vy=-force*.48;
+ target.ground=false;
+ target.hitCooldown=22;
+ particles.push({x:target.x+32,y:target.y+40,life:16,color:"#fff38a"});
+ updateHUD();
+ if(target.hp<=0)loseLife(target);
+}
+function loseLife(f){
+ f.stocks--;
+ f.hp=100;f.percent=0;
+ f.x=f===player?245:650;f.y=100;
+ f.vx=0;f.vy=0;f.jumps=2;
+ f.invincible=100;
+ updateHUD();
+ if(f.stocks<=0){
+  running=false;
+  document.getElementById("message").textContent=f===player?"COMPUTER WINS!":"YOU WIN!";
+ }
+}
+function doAttack(a,b){
+ if(a.attackTime===8&&!a.attackDone){
+  const dx=(b.x+32)-(a.x+32);
+  const dy=Math.abs(b.y-a.y);
+  if(Math.abs(dx)<110&&dy<105&&Math.sign(dx)===a.facing){
+   const damage=[3,3,4][a.comboStep-1]||4;
+   hit(a,b,damage,2.8);
+   a.attackDone=true;
+   if(a===player){
+    combo++;
+    document.getElementById("combo").textContent=combo+" HIT COMBO!";
    }
   }
  }
@@ -267,118 +326,110 @@ function doAttack(f,target){
 function computer(){
  const gap=player.x-enemy.x;
  const dir=Math.sign(gap);
- if(Math.abs(gap)>95){enemy.vx=dir*3.1;enemy.facing=dir}
- else if(Math.random()<.045&&enemy.attackTime===0){
-  enemy.attackKind="jab";enemy.attackTime=17;enemy.attackDone=false;
-  enemy.comboStep=1;
+ if(Math.abs(gap)>100){
+  enemy.vx+=dir*.6;
+  enemy.vx=Math.max(-5,Math.min(5,enemy.vx));
+  enemy.facing=dir;
+ }else if(Math.random()<.035&&enemy.attackTime===0){
+  enemy.attackTime=18;enemy.comboStep=1;enemy.attackDone=false;
  }
- if(Math.random()<.008&&enemy.jumps>0&&player.y<enemy.y){
+ if(Math.random()<.009&&enemy.jumps>0&&player.y<enemy.y){
   enemy.vy=-12;enemy.jumps--;
+ }
+ if(Math.random()<.005&&enemy.specialCooldown===0){
+  enemy.specialCooldown=100;
+  shots.push({x:enemy.x+30,y:enemy.y+40,vx:enemy.facing*7,
+   owner:enemy,damage:5,life:85,color:"#ff638a",radius:13});
  }
 }
 function update(){
  if(!running)return;
- let dir=0;
- if(keys.a||keys.arrowleft)dir--;
- if(keys.d||keys.arrowright)dir++;
- if(dir){player.vx=dir*5;player.facing=dir}
- else if(!player.attackTime)player.vx*=.8;
- if(keys.shift&&dir)player.vx=dir*8;
- computer();
- physics(player);physics(enemy);
+ let d=0;
+ if(keys.a||keys.arrowleft)d--;
+ if(keys.d||keys.arrowright)d++;
+ if(d){
+  player.vx+=d*(player.ground?1.05:.55);
+  player.vx=Math.max(-7,Math.min(7,player.vx));
+  player.facing=d;
+ }
+ if(mobileDirection){player.vx=mobileDirection*5}
+ physics(player,true);computer();physics(enemy,false);
  doAttack(player,enemy);doAttack(enemy,player);
 
- for(let i=effects.length-1;i>=0;i--){
-  let e=effects[i];e.life--;
-  if(e.type==="shot"){
-   e.x+=e.vx;
-   let target=e.owner===player?enemy:player;
-   if(Math.abs(e.x-target.x-32)<35&&Math.abs(e.y-target.y-40)<60){
-    hit(e.owner,target,e.damage,4);e.life=0;
-   }
+ for(let i=shots.length-1;i>=0;i--){
+  const s=shots[i];s.x+=s.vx;s.life--;
+  const target=s.owner===player?enemy:player;
+  if(Math.abs(s.x-(target.x+32))<32&&Math.abs(s.y-(target.y+40))<60){
+   hit(s.owner,target,s.damage,3.5);s.life=0;
   }
-  if(e.life<=0)effects.splice(i,1);
+  if(s.life<=0||s.x<0||s.x>960)shots.splice(i,1);
  }
- for(const f of [player,enemy]){
-  if(f.y>620||f.x<-90||f.x>990){
-   f.stocks--;f.percent=0;f.x=f===player?240:655;f.y=100;
-   f.vx=0;f.vy=0;f.invincible=100;f.jumps=2;
-   updateHUD();
-   if(f.stocks<=0){
-    running=false;
-    document.getElementById("message").textContent=f===player?"COMPUTER WINS!":"YOU WIN!";
-   }
-  }
+ for(let i=particles.length-1;i>=0;i--){
+  particles[i].life--;
+  if(particles[i].life<=0)particles.splice(i,1);
  }
- if(comboCount&&player.comboWait===0){
-  comboCount=0;document.getElementById("combo").textContent="";
+ if(combo&&player.comboTimer===0){
+  combo=0;document.getElementById("combo").textContent="";
  }
  frame++;
 }
-function background(){
- const colors={
- classic:["#56a9e9","#c1eaff","#214b70"],
- space:["#070d35","#263c85","#15132d"],
- volcano:["#36182d","#b34a36","#381c28"],
- neon:["#141044","#593a91","#171c49"]
- }[arena];
- const g=ctx.createLinearGradient(0,0,0,540);
- g.addColorStop(0,colors[0]);g.addColorStop(.65,colors[1]);g.addColorStop(1,colors[2]);
- ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
- if(arena==="space"){
-  ctx.fillStyle="white";
-  for(let i=0;i<65;i++)ctx.fillRect((i*137)%960,(i*71)%470,3,3);
+function drawBackground(){
+ const im=bgImages[arena];
+ if(im&&im.complete&&im.naturalWidth){
+  ctx.drawImage(im,0,0,960,540);
+  ctx.fillStyle="rgba(12,22,50,.30)";
+  ctx.fillRect(0,0,960,540);
+ }else{
+  const g=ctx.createLinearGradient(0,0,0,540);
+  g.addColorStop(0,"#53a8ff");g.addColorStop(1,"#27336c");
+  ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
  }
 }
 function drawPlatforms(){
  for(const p of platforms){
-  ctx.fillStyle="#11172b";ctx.fillRect(p.x,p.y+8,p.w,p.h);
+  ctx.fillStyle="#17213c";ctx.fillRect(p.x,p.y+9,p.w,p.h);
   const g=ctx.createLinearGradient(0,p.y,0,p.y+p.h);
-  g.addColorStop(0,"#e6faff");g.addColorStop(.25,"#4edcff");g.addColorStop(1,"#1761a1");
+  g.addColorStop(0,"#fff");g.addColorStop(.25,"#55eaff");g.addColorStop(1,"#1766b8");
   ctx.fillStyle=g;ctx.fillRect(p.x,p.y,p.w,p.h);
-  ctx.fillStyle="white";ctx.fillRect(p.x,p.y,p.w,4);
+  ctx.fillStyle="#fff";ctx.fillRect(p.x,p.y,p.w,4);
  }
 }
 function drawFighter(f){
  ctx.save();
  if(f.invincible>0&&Math.floor(frame/5)%2===0)ctx.globalAlpha=.4;
- const img=imgs[f.type];
- if(img.complete&&img.naturalWidth){
-  ctx.drawImage(img,f.x-7,f.y-10,f.w+14,f.h+10);
- }else{
-  ctx.fillStyle=f.type===0?"#168dff":"#ed3434";
+ const im=bottles[f.type];
+ if(im.complete&&im.naturalWidth)ctx.drawImage(im,f.x-8,f.y-12,f.w+16,f.h+12);
+ else{
+  ctx.fillStyle=f.type===0?"#159dff":"#f12d3d";
   ctx.fillRect(f.x+10,f.y+10,45,80);
  }
  if(f.attackTime>0){
-  ctx.strokeStyle=f.type===0?"#9af5ff":"#ffca64";
+  ctx.strokeStyle=f.type===0?"#91f5ff":"#ffb35b";
   ctx.lineWidth=9;ctx.lineCap="round";
-  ctx.beginPath();
-  if(f.attackKind==="up"){
-   ctx.moveTo(f.x+32,f.y+35);ctx.lineTo(f.x+32,f.y-20);
-  }else if(f.attackKind==="down"){
-   ctx.moveTo(f.x+32,f.y+65);ctx.lineTo(f.x+32,f.y+105);
-  }else{
-   ctx.moveTo(f.x+32,f.y+40);ctx.lineTo(f.x+32+f.facing*65,f.y+40);
-  }
-  ctx.stroke();
+  ctx.beginPath();ctx.moveTo(f.x+32,f.y+42);
+  ctx.lineTo(f.x+32+f.facing*60,f.y+42);ctx.stroke();
+ }
+ if(f.shieldTime>0){
+  ctx.beginPath();ctx.arc(f.x+32,f.y+47,58,0,Math.PI*2);
+  ctx.fillStyle="rgba(100,230,255,.28)";ctx.fill();
+  ctx.strokeStyle="#a6faff";ctx.lineWidth=4;ctx.stroke();
  }
  ctx.restore();
 }
 function drawEffects(){
- for(const e of effects){
-  if(e.type==="shot"){
-   ctx.fillStyle=e.owner.type===0?"#75efff":"#ff6a52";
-   ctx.shadowBlur=18;ctx.shadowColor=ctx.fillStyle;
-   ctx.beginPath();ctx.arc(e.x,e.y,13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-  }else{
-   ctx.fillStyle="#fff28a";ctx.beginPath();ctx.arc(e.x,e.y,10,0,Math.PI*2);ctx.fill();
-  }
+ for(const s of shots){
+  ctx.fillStyle=s.color;ctx.shadowBlur=22;ctx.shadowColor=s.color;
+  ctx.beginPath();ctx.arc(s.x,s.y,s.radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ }
+ for(const p of particles){
+  ctx.fillStyle=p.color;ctx.globalAlpha=p.life/16;
+  ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
  }
 }
 function draw(){
- background();drawPlatforms();drawEffects();
- if(player)drawFighter(player);
- if(enemy)drawFighter(enemy);
+ drawBackground();drawPlatforms();drawEffects();
+ drawFighter(player);drawFighter(enemy);
 }
 function loop(){
  if(!running)return;
