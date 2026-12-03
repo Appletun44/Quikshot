@@ -1,1 +1,463 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUICKSHOT</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #080d1c;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  font-size: 55px;
+  color: #38aaff;
+  text-shadow: 0 0 20px #087cff;
+  margin: 25px;
+}
+
+h2 { color: #fff; }
+
+button {
+  padding: 15px 30px;
+  margin: 10px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #188bff;
+  color: white;
+}
+
+button:hover { filter: brightness(1.2); }
+
+.screen { display: none; padding: 20px; }
+.screen.active { display: block; }
+
+.menu-button {
+  display: block;
+  width: 260px;
+  margin: 18px auto;
+}
+
+#characters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 25px;
+  margin: 30px auto;
+}
+
+.character {
+  background: #182541;
+  border: 3px solid #334b75;
+  border-radius: 18px;
+  padding: 15px;
+  width: 220px;
+  cursor: pointer;
+}
+
+.character.selected {
+  border-color: #38aaff;
+  box-shadow: 0 0 20px #168bff;
+}
+
+.character img {
+  height: 230px;
+  width: 100%;
+  object-fit: contain;
+}
+
+#arena {
+  position: relative;
+  height: 420px;
+  max-width: 950px;
+  margin: 20px auto;
+  overflow: hidden;
+  border: 3px solid #3676bb;
+  border-radius: 18px;
+  background: linear-gradient(#152b55, #273b5c 75%, #172238 75%);
+}
+
+#floor {
+  position: absolute;
+  bottom: 0;
+  height: 25%;
+  width: 100%;
+  background: linear-gradient(#304d73, #111a2b);
+}
+
+.fighter {
+  position: absolute;
+  bottom: 24%;
+  width: 140px;
+  height: 230px;
+  object-fit: contain;
+  transition: left .08s;
+}
+
+#player { left: 15%; }
+#enemy { left: 70%; transform: scaleX(-1); }
+
+.health-area {
+  max-width: 950px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.health-box { width: 48%; }
+
+.health {
+  height: 20px;
+  background: #303b50;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.health-fill {
+  height: 100%;
+  background: #30df77;
+  width: 100%;
+  transition: width .2s;
+}
+
+#message {
+  color: #ffdf5b;
+  font-size: 22px;
+  font-weight: bold;
+  min-height: 30px;
+}
+
+#controls {
+  color: #b7c8e5;
+  line-height: 1.8;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MAIN MENU -->
+<div id="menu" class="screen active">
+  <h1>QUICKSHOT</h1>
+  <h2>BOTTLE BATTLE ARENA</h2>
+
+  <p>Choose your battle mode</p>
+
+  <button class="menu-button" onclick="chooseMode('computer')">
+    VS COMPUTER
+  </button>
+
+  <button class="menu-button" onclick="onlineMode()">
+    ONLINE MULTIPLAYER
+  </button>
+
+  <p id="onlineMessage"></p>
+</div>
+
+<!-- CHARACTER SELECT -->
+<div id="select" class="screen">
+  <h1>CHOOSE YOUR BOTTLE</h1>
+  <p id="modeText"></p>
+
+  <div id="characters">
+    <div class="character selected" id="blueCard"
+         onclick="selectBottle('blue')">
+      <img src="blue-bottle.webp" alt="Blue Bottle">
+      <h2>BLUE BOTTLE</h2>
+      <p>Water Blast</p>
+      <p>Special: Ice Shield</p>
+    </div>
+
+    <div class="character" id="redCard"
+         onclick="selectBottle('red')">
+      <img src="red-bottle.webp" alt="Red Bottle">
+      <h2>RED BOTTLE</h2>
+      <p>Power Blast</p>
+      <p>Special: Power Burst</p>
+    </div>
+  </div>
+
+  <button onclick="startBattle()">FIGHT!</button>
+  <button onclick="showScreen('menu')">BACK</button>
+</div>
+
+<!-- BATTLE -->
+<div id="battle" class="screen">
+  <h2>QUICKSHOT ARENA</h2>
+
+  <div class="health-area">
+    <div class="health-box">
+      <p>YOU</p>
+      <div class="health">
+        <div id="playerHealth" class="health-fill"></div>
+      </div>
+    </div>
+
+    <div class="health-box">
+      <p>OPPONENT</p>
+      <div class="health">
+        <div id="enemyHealth" class="health-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="arena">
+    <div id="floor"></div>
+    <img id="player" class="fighter" src="blue-bottle.webp">
+    <img id="enemy" class="fighter" src="red-bottle.webp">
+  </div>
+
+  <div id="message">FIGHT!</div>
+
+  <div id="controls">
+    A / D = Move<br>
+    W = Jump<br>
+    J = Normal Attack<br>
+    K = Special Ability
+  </div>
+
+  <button onclick="showScreen('menu')">QUIT GAME</button>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameover" class="screen">
+  <h1 id="result">YOU WIN!</h1>
+  <h2 id="finalScore"></h2>
+  <button onclick="showScreen('select')">PLAY AGAIN</button>
+  <button onclick="showScreen('menu')">MAIN MENU</button>
+</div>
+
+<script>
+let mode = "computer";
+let chosen = "blue";
+let playerHP = 100;
+let enemyHP = 100;
+let playerX = 15;
+let enemyX = 70;
+let playerY = 0;
+let enemyY = 0;
+let jumping = false;
+let gameRunning = false;
+let keys = {};
+let lastAttack = 0;
+let lastSpecial = 0;
+let lastEnemyAttack = 0;
+let gameLoop;
+
+const player = document.getElementById("player");
+const enemy = document.getElementById("enemy");
+const arena = document.getElementById("arena");
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => {
+    s.classList.remove("active");
+  });
+  document.getElementById(id).classList.add("active");
+  gameRunning = false;
+  clearInterval(gameLoop);
+}
+
+function chooseMode(value) {
+  mode = value;
+  document.getElementById("modeText").textContent =
+    "Battle mode: " + (value === "computer" ? "VS Computer" : "Online");
+  showScreen("select");
+}
+
+function onlineMode() {
+  document.getElementById("onlineMessage").textContent =
+    "Online multiplayer is coming soon! A multiplayer server is needed.";
+}
+
+function selectBottle(type) {
+  chosen = type;
+  document.getElementById("blueCard").classList.toggle(
+    "selected", type === "blue"
+  );
+  document.getElementById("redCard").classList.toggle(
+    "selected", type === "red"
+  );
+}
+
+function startBattle() {
+  if (mode === "online") {
+    alert("Online multiplayer is not connected yet.");
+    return;
+  }
+
+  playerHP = 100;
+  enemyHP = 100;
+  playerX = 15;
+  enemyX = 70;
+  playerY = 0;
+  enemyY = 0;
+  jumping = false;
+
+  player.src = chosen === "blue"
+    ? "blue-bottle.webp" : "red-bottle.webp";
+
+  enemy.src = chosen === "blue"
+    ? "red-bottle.webp" : "blue-bottle.webp";
+
+  player.style.transform = "none";
+  enemy.style.transform = "scaleX(-1)";
+
+  updateHealth();
+  updatePositions();
+  document.getElementById("message").textContent = "FIGHT!";
+
+  showScreen("battle");
+  gameRunning = true;
+
+  gameLoop = setInterval(updateGame, 30);
+}
+
+function updatePositions() {
+  player.style.left = playerX + "%";
+  player.style.bottom = (24 + playerY) + "%";
+  enemy.style.left = enemyX + "%";
+  enemy.style.bottom = (24 + enemyY) + "%";
+}
+
+function updateHealth() {
+  document.getElementById("playerHealth").style.width =
+    playerHP + "%";
+  document.getElementById("enemyHealth").style.width =
+    enemyHP + "%";
+}
+
+function damageEnemy(amount) {
+  if (Math.abs(playerX - enemyX) < 19) {
+    enemyHP = Math.max(0, enemyHP - amount);
+    updateHealth();
+    document.getElementById("message").textContent =
+      "HIT! -" + amount;
+  } else {
+    document.getElementById("message").textContent = "TOO FAR!";
+  }
+}
+
+function damagePlayer(amount) {
+  playerHP = Math.max(0, playerHP - amount);
+  updateHealth();
+}
+
+function attack() {
+  if (!gameRunning || Date.now() - lastAttack < 500) return;
+  lastAttack = Date.now();
+  damageEnemy(10);
+  checkWinner();
+}
+
+function special() {
+  if (!gameRunning || Date.now() - lastSpecial < 4000) return;
+  lastSpecial = Date.now();
+
+  if (chosen === "blue") {
+    playerHP = Math.min(100, playerHP + 12);
+    document.getElementById("message").textContent =
+      "ICE SHIELD! +12 HEALTH";
+  } else {
+    damageEnemy(22);
+    document.getElementById("message").textContent =
+      "POWER BURST!";
+  }
+
+  updateHealth();
+  checkWinner();
+}
+
+function jump() {
+  if (!gameRunning || jumping) return;
+  jumping = true;
+  playerY = 20;
+  updatePositions();
+
+  setTimeout(() => {
+    playerY = 0;
+    jumping = false;
+    updatePositions();
+  }, 550);
+}
+
+function updateGame() {
+  if (!gameRunning) return;
+
+  if (keys["a"] || keys["arrowleft"]) {
+    playerX = Math.max(0, playerX - 1);
+  }
+
+  if (keys["d"] || keys["arrowright"]) {
+    playerX = Math.min(82, playerX + 1);
+  }
+
+  // Computer opponent AI
+  if (enemyX > playerX + 13) {
+    enemyX -= 0.35;
+  } else if (enemyX < playerX + 9) {
+    enemyX += 0.25;
+  }
+
+  if (Math.abs(enemyX - playerX) < 17 &&
+      Date.now() - lastEnemyAttack > 1100) {
+    lastEnemyAttack = Date.now();
+
+    if (playerY < 5) {
+      damagePlayer(7);
+      document.getElementById("message").textContent =
+        "OPPONENT ATTACKED!";
+    }
+  }
+
+  updatePositions();
+  checkWinner();
+}
+
+function checkWinner() {
+  if (playerHP <= 0 || enemyHP <= 0) {
+    gameRunning = false;
+    clearInterval(gameLoop);
+
+    let won = enemyHP <= 0;
+
+    document.getElementById("result").textContent =
+      won ? "YOU WIN! 🏆" : "YOU LOST!";
+    document.getElementById("finalScore").textContent =
+      won ? "You defeated your opponent!" :
+      "Better luck next time!";
+
+    setTimeout(() => showScreen("gameover"), 700);
+  }
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+
+  if (e.repeat) return;
+
+  if (e.key.toLowerCase() === "j") attack();
+  if (e.key.toLowerCase() === "k") special();
+  if (e.key.toLowerCase() === "w" ||
+      e.key === "ArrowUp") jump();
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+</script>
+
+</body>
+</html>
+
