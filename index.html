@@ -205,7 +205,7 @@ if(f.iceDash>0){let dx=(other.x+20)-(f.x+20),dy=(other.y+45)-(f.y+50),ax=f.iceDa
 
 if(f.megaRush>0){f.megaRush--;f.vx=f.megaDirX*9.5;f.vy=f.megaDirY*7;f.rotation+=f.megaDirX*.34;if(frame%7===0&&Math.abs((other.x+20)-(f.x+20))<82&&Math.abs(f.y-other.y)<110){if(hit(other,5,f.face,.85)){f.megaHits++;burst(other.x+20,other.y+50,"#ff9dbd",12)}}if(f.megaRush===0){f.vx=f.megaDirX*5;f.vy=f.megaDirY*5;f.rotation=0;if(Math.abs((other.x+20)-(f.x+20))<120&&Math.abs(f.y-other.y)<135)hit(other,12,f.megaDirX,1.6,f.megaDirY)}}
 let left=isPlayer?(keys.a||keys.arrowleft||mobileKeys.left):false,right=isPlayer?(keys.d||keys.arrowright||mobileKeys.right):false;
-if(f.stun===0&&f.iceDash===0&&f.megaRush===0&&f.downBTimer===0&&f.spawn===0){if(isPlayer){if(left){f.vx-=f.speedBoost>0?1.08:.78;f.face=-1}if(right){f.vx+=f.speedBoost>0?1.08:.78;f.face=1}}
+if(f.stun===0&&f.iceDash===0&&f.megaRush===0&&f.spawn===0){if(isPlayer){if(left){f.vx-=f.speedBoost>0?1.08:.78;f.face=-1}if(right){f.vx+=f.speedBoost>0?1.08:.78;f.face=1}}
 else{
  let diff=(other.x+other.w/2)-(f.x+f.w/2),dy=(other.y+other.h/2)-(f.y+f.h/2);
  let distance=Math.abs(diff),level=document.getElementById("difficulty").value;
@@ -253,7 +253,7 @@ else{
  }
  if(f.charge>=100&&Math.random()<(expert?.018:hard?.009:.003))ultimate(f,other);
 }}
-if(f.shield>0){f.vx*=.72}else if(f.iceDash===0&&f.megaRush===0&&f.downBTimer===0){f.vx*=(arena==="tropical"?.96:.84)}
+if(f.shield>0){f.vx*=.72}else if(f.iceDash===0&&f.megaRush===0){f.vx*=(arena==="tropical"?.96:.84)}
 f.vx=Math.max(-15,Math.min(15,f.vx));f.x+=f.vx;f.vy+=(arena==="space"?.30:.55);f.y+=f.vy;
 if(f.dropTimer>0)f.dropTimer--;for(let p of getPlatforms()){if(f.dropTimer>0&&p===f.dropPlatformObj)continue;if(f.vy>=0&&f.x+f.w>p.x&&f.x<p.x+p.w&&f.y+f.h>=p.y&&f.y+f.h-f.vy<=p.y){if(!f.wasGrounded&&f.jumps>0){f.landBounce=7;burst(f.x+20,p.y,"#d7faff",5)}f.y=p.y-f.h;f.vy=0;f.jumps=0;grounded=true}}
 f.wasGrounded=grounded;if(f.landBounce>0)f.landBounce--;
