@@ -7,13 +7,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080d20;color:#fff;font-family:Arial,sans-serif;text-align:center}
 h1{font-size:clamp(34px,6vw,54px);letter-spacing:5px;margin:14px 0;color:#65edff;text-shadow:0 0 12px #00bfff,0 0 30px #007bff}
-h2{color:#75eaff}.panel{max-width:960px;margin:18px auto;padding:22px;background:linear-gradient(145deg,#202d56,#10172e);border:2px solid #496cba;border-radius:22px;box-shadow:0 12px 40px #0009}
+h2{color:#75eaff}.panel{max-width:1100px;margin:18px auto;padding:22px;background:linear-gradient(145deg,#202d56,#10172e);border:2px solid #496cba;border-radius:22px;box-shadow:0 12px 40px #0009}
 button,select{border:1px solid #8af3ff;border-radius:12px;padding:12px 18px;font-weight:bold;background:linear-gradient(135deg,#6af2ff,#398cff);color:#07152d;cursor:pointer;margin:5px}
 button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:none!important}
 .fighters{display:flex;justify-content:center;gap:25px;flex-wrap:wrap}.fighter{width:250px;padding:16px;border-radius:18px;background:linear-gradient(145deg,#344b80,#172440);border:1px solid #789dff}
 .fighter img{height:145px;width:auto;max-width:90px;object-fit:contain;filter:drop-shadow(0 10px 8px #0009)}.fighter p{font-size:13px;line-height:1.5;color:#d3e5ff}
-#game{display:block;width:min(96vw,960px);height:auto;margin:12px auto;border:3px solid #77edff;border-radius:15px;box-shadow:0 0 30px #00bfff55;background:#17244b}
-#hud{width:min(96vw,960px);margin:12px auto;display:flex;justify-content:space-between;gap:12px}.hudside{width:48%;padding:10px;background:#172443;border:1px solid #496cba;border-radius:12px;text-align:left}.hudright{text-align:right}
+#game{display:block;width:min(98vw,1100px);height:auto;margin:12px auto;border:3px solid #77edff;border-radius:15px;box-shadow:0 0 30px #00bfff55;background:#17244b}
+#hud{width:min(98vw,1100px);margin:12px auto;display:flex;justify-content:space-between;gap:12px}.hudside{width:48%;padding:10px;background:#172443;border:1px solid #496cba;border-radius:12px;text-align:left}.hudright{text-align:right}
 .health,.charge{height:13px;background:#080d20;border-radius:20px;overflow:hidden;margin:7px 0}.health div{height:100%;width:100%;background:linear-gradient(90deg,#00e6a0,#b5ff65);transition:width .15s}.charge div{height:100%;width:0;background:linear-gradient(90deg,#7a7bff,#ff8cff);transition:width .15s}
 .small{font-size:13px;color:#b9c9ed}.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:12px}.controls button{min-width:65px}#message{min-height:24px;color:#fff2a6;font-weight:bold}
 </style>
@@ -34,19 +34,19 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 <div class="hudside hudright"><strong id="ename">COMPUTER</strong><div class="health"><div id="eh"></div></div><div class="small" id="es">100 HP · 3 lives</div><div class="small">ULTIMATE <span id="ec">0%</span></div><div class="charge"><div id="ecbar"></div></div></div></div>
 <canvas id="game" width="960" height="540"></canvas><div id="message">Build your ultimate meter by landing hits and taking hits!</div>
 <div class="controls"><button onclick="mobile('left')">◀</button><button onclick="mobile('right')">▶</button><button onclick="mobile('up')">▲ AIM</button><button onclick="mobile('down')">▼ AIM</button><button onclick="mobile('jump')">JUMP</button><button onclick="mobile('attack')">ATTACK</button><button onclick="mobile('downAttack')">▼ DOWN B · WIZARD FOOT</button><button onclick="mobile('special')">SPECIAL</button><button onclick="mobile('shield')">SHIELD</button><button onclick="mobile('ultimate')">ULTIMATE</button></div>
-<p class="small">A / D OR ARROWS MOVE · SPACE JUMP · J ATTACK · H DOWN B (WIZARD FOOT) · K SPECIAL · L SHIELD · U ULTIMATE</p><button onclick="back()">QUIT MATCH</button>
+<p class="small">A / D OR ARROWS MOVE · S DROP THROUGH PLATFORM / AIM DOWN · SPACE JUMP · J ATTACK · H DOWN B · K SPECIAL · L SHIELD · U ULTIMATE</p><button onclick="back()">QUIT MATCH</button>
 </div>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
 const images={blue:new Image(),red:new Image()};images.blue.src="2.png";images.red.src="1.png";
 let selected="blue",arena="sky",running=false,frame=0,player,enemy,projectiles=[],particles=[],effects=[],keys={},mobileKeys={},matchEnding=false,smashBall=null,smashBallTimer=420,koEffect=null;
 // Floating Battlefield-style stage: no solid floor across the screen.
-const platforms=[{x:150,y:420,w:660,h:22},{x:70,y:330,w:190,h:16},{x:700,y:330,w:190,h:16},{x:365,y:250,w:230,h:16}];
+const platforms=[{x:85,y:420,w:790,h:22},{x:25,y:330,w:250,h:16},{x:685,y:330,w:250,h:16},{x:315,y:250,w:330,h:16},{x:120,y:175,w:180,h:14},{x:660,y:175,w:180,h:14}];
 const themes={sky:{top:"#47b8ed",bottom:"#e0f7ff"},space:{top:"#080c35",bottom:"#34206e"},tropical:{top:"#16b9c9",bottom:"#b4f4c8"},mountain:{top:"#6686bb",bottom:"#d9e9fa"}};
 function choose(c){selected=c;document.getElementById("menu").classList.add("hidden");document.getElementById("arenas").classList.remove("hidden")}
 function showArenas(){document.getElementById("menu").classList.add("hidden");document.getElementById("arenas").classList.remove("hidden")}
 function back(){running=false;document.getElementById("battle").classList.add("hidden");document.getElementById("arenas").classList.add("hidden");document.getElementById("menu").classList.remove("hidden")}
-function makeFighter(x,c){return{x,y:78,vx:0,vy:0,w:42,h:100,color:c,hp:100,lives:3,damage:0,jumps:0,face:c==="blue"?1:-1,attack:0,attackType:"",downBTimer:0,downBHit:false,downBMode:"",specialCooldown:0,shield:0,invincible:0,combo:0,charge:0,ultAnim:0,spin:0,rotation:0,spinRemaining:0,hitFlash:0,landBounce:0,stun:0,iceDash:0,iceDashHit:false,megaRush:0,megaHits:0,spawn:0,wasGrounded:false}}
+function makeFighter(x,c){return{x,y:78,vx:0,vy:0,w:42,h:100,color:c,hp:100,lives:3,damage:0,jumps:0,face:c==="blue"?1:-1,attack:0,attackType:"",downBTimer:0,downBHit:false,downBMode:"",dropTimer:0,dropPlatformObj:null,melonSplashDone:false,specialCooldown:0,shield:0,invincible:0,combo:0,charge:0,ultAnim:0,spin:0,rotation:0,spinRemaining:0,hitFlash:0,landBounce:0,stun:0,iceDash:0,iceDashHit:false,megaRush:0,megaHits:0,spawn:0,wasGrounded:false}}
 function start(a){arena=a;player=makeFighter(260,selected);enemy=makeFighter(660,selected==="blue"?"red":"blue");player.face=1;enemy.face=-1;projectiles=[];particles=[];effects=[];smashBall=null;smashBallTimer=420;koEffect=null;frame=0;running=true;matchEnding=false;document.getElementById("arenas").classList.add("hidden");document.getElementById("battle").classList.remove("hidden");document.getElementById("pname").textContent=selected==="blue"?"BLUE LEMON FROST":"WATERMELON SPLASH";document.getElementById("ename").textContent=enemy.color==="blue"?"BLUE LEMON FROST":"WATERMELON SPLASH";requestAnimationFrame(loop)}
 function drawBackground(){let t=themes[arena],g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,t.top);g.addColorStop(1,t.bottom);ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
 if(arena==="space"){for(let i=0;i<100;i++){ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.arc((i*137)%960,(i*83)%450,1+i%3,0,Math.PI*2);ctx.fill()}ctx.fillStyle="#7064bb55";ctx.beginPath();ctx.arc(760,100,85,0,Math.PI*2);ctx.fill()}
@@ -74,22 +74,36 @@ let x=right?1:left?-1:f.face,y=up?-1:down?1:0;
 if(y!==0&&!left&&!right)x=0;
 return{x,y};
 }
+function applyRecoil(f,amount){
+  f.hp-=amount;f.damage+=amount;f.charge=Math.min(100,f.charge+amount*.7);
+  f.vx-=f.face*4.5;f.vy=-2.5;f.hitFlash=10;
+  burst(f.x+20,f.y+50,"#ffb347",14);
+  addEffect(f.x+20,f.y+50,"#ffb347",48,7,18);
+  if(f.hp<=0)loseLife(f);
+}
 function attack(f,target,down=false){
 if(!running||f.attack>0||f.spawn>0||f.stun>0)return;
 f.combo++;
 if(down){
-  // Down-B is a Wizard's Foot-style special for BOTH bottle characters.
-  // On the ground it is a fast forward kick; in the air it dives diagonally down-forward.
   const grounded=f.wasGrounded;
-  f.attack=grounded?22:25;
-  f.attackType="wizardFoot";
-  f.downBTimer=grounded?12:17;
   f.downBHit=false;
-  f.downBMode=grounded?"ground":"air";
-  f.vx=grounded?f.face*12:f.face*7.2;
-  if(!grounded)f.vy=Math.max(f.vy,10.5);
-  burst(f.x+20+f.face*22,f.y+55,f.color==="blue"?"#a9faff":"#ff9dbd",18);
-  addEffect(f.x+20+f.face*25,f.y+65,f.color==="blue"?"#a9faff":"#ff9dbd",62,8,18);
+  if(f.color==="blue"){
+    f.attack=grounded?22:25;f.attackType="wizardFoot";
+    f.downBTimer=grounded?12:17;f.downBMode=grounded?"ground":"air";
+    f.vx=grounded?f.face*12:f.face*7.2;
+    if(!grounded)f.vy=Math.max(f.vy,10.5);
+    burst(f.x+20+f.face*22,f.y+55,"#a9faff",18);
+    addEffect(f.x+20+f.face*25,f.y+65,"#a9faff",62,8,18);
+    document.getElementById("message").textContent="WIZARD'S FOOT — POWER KICK (RECOIL!)";
+  }else{
+    f.attack=grounded?28:32;f.attackType="melonMeteor";
+    f.downBTimer=grounded?20:26;f.downBMode=grounded?"roll":"meteor";
+    f.melonSplashDone=false;f.vx=grounded?f.face*10:f.face*5.5;
+    if(!grounded)f.vy=Math.max(f.vy,12);
+    burst(f.x+20,f.y+55,"#ff547e",24);
+    addEffect(f.x+20,f.y+55,"#ffb0c8",58,9,20);
+    document.getElementById("message").textContent=grounded?"MELON METEOR — JUICY ROLL!":"MELON METEOR — SPLASH DIVE!";
+  }
   return;
 }
 f.attack=f.color==="blue"?13:20;
@@ -116,11 +130,37 @@ function updateWizardFoot(f,target){
       target.spin=f.face*.42;target.stun=16;target.invincible=34;
       addEffect(target.x+target.w/2,target.y+target.h/2,color,82,10,23);
       burst(target.x+target.w/2,target.y+target.h/2,color,28);
-      document.getElementById("message").textContent=f.downBMode==="ground"?"WIZARD'S FOOT — POWER KICK!":"WIZARD'S FOOT — METEOR KICK!";
+      applyRecoil(f,5);document.getElementById("message").textContent="WIZARD'S FOOT — HIT! 5 RECOIL DAMAGE";
     }
   }
 }
 
+function updateMelonMeteor(f,target){
+  if(f.color!=="red"||f.downBTimer<=0||f.attackType!=="melonMeteor"||f.melonSplashDone)return;
+  f.downBTimer--;
+  if(f.downBMode==="roll"){
+    f.vx=f.face*10;
+    if(Math.abs((target.x+20)-(f.x+20))<66&&Math.abs((target.y+45)-(f.y+45))<78){
+      if(hit(target,12,f.face,1.35,-.25)){
+        f.melonSplashDone=true;burst(f.x+20,f.y+55,"#ff547e",30);
+        addEffect(f.x+20,f.y+55,"#ff9fbd",92,11,24);
+        document.getElementById("message").textContent="MELON METEOR — ROLLING SPLASH!";
+      }
+    }
+  }else{
+    f.vx=f.face*5.5;f.vy=Math.max(f.vy,10);
+  }
+  if(f.downBTimer===0&&!f.melonSplashDone){
+    f.melonSplashDone=true;const cx=f.x+f.w/2,cy=f.y+f.h/2;
+    burst(cx,cy,"#ff547e",38);burst(cx,cy,"#ffd0df",22);
+    addEffect(cx,cy,"#ff78a0",115,13,28);
+    if(Math.hypot((target.x+target.w/2)-cx,(target.y+target.h/2)-cy)<145){
+      if(hit(target,18,f.face,1.6,-.65)){target.vy=-10;target.vx=f.face*10;}
+    }
+    f.vx*=.45;
+    document.getElementById("message").textContent="MELON METEOR — JUICY SPLASH BURST!";
+  }
+}
 function special(f){if(!running||f.specialCooldown>0||f.spawn>0||f.stun>0)return;f.specialCooldown=f.color==="blue"?105:95;let aim=aimDirection(f);if(f.color==="blue"){f.iceDash=16;f.iceDashHit=false;f.iceDashDirX=aim.x;f.iceDashDirY=aim.y;f.vy=aim.y*8;burst(f.x+20,f.y+55,"#a9faff",20);addEffect(f.x+20,f.y+55,"#a9faff",65,5,16)}
 else{projectiles.push({x:f.x+20+(aim.x||f.face)*25,y:f.y+42+aim.y*18,vx:(aim.x||0)*6.5+(aim.x===0?0:0),vy:aim.y*6.5+(aim.y===0?-2:0),owner:f,color:"red",life:95,bounces:aim.y===0?1:0,radius:15})}}
 function ultimate(f,target){if(!running||f.charge<100||f.spawn>0)return;f.charge=0;f.ultAnim=50;f.ultAnimType=f.color;
@@ -133,14 +173,14 @@ let aim=aimDirection(f);f.megaRush=34;f.megaHits=0;f.megaDirX=aim.x||f.face;f.me
 function updateFighter(f,other,isPlayer){if(f.invincible>0)f.invincible--;if(f.attack>0)f.attack--;if(f.specialCooldown>0)f.specialCooldown--;if(f.shield>0)f.shield--;if(f.hitFlash>0)f.hitFlash--;if(f.stun>0)f.stun--;if(f.ultAnim>0)f.ultAnim--;if(f.spawn>0)f.spawn--;
 let grounded=false;
 if(f.iceDash>0){let dx=(other.x+20)-(f.x+20),dy=(other.y+45)-(f.y+50),ax=f.iceDashDirX||0,ay=f.iceDashDirY||0;f.vx=ax*13;f.vy=ay*10;f.iceDash--;burst(f.x+20,f.y+55,"#a9faff",2);let close=Math.abs(dx)<62&&Math.abs(dy)<72;let aligned=(ax===0?Math.abs(dx)<62:Math.sign(dx)===ax)&&(ay===0||Math.sign(dy)===ay);if(!f.iceDashHit&&close&&aligned){let did=hit(other,13,ax||Math.sign(dx)||f.face,1.65,ay);if(did){other.vx=(ax||Math.sign(dx)||f.face)*13;other.vy=ay!==0?ay*12:-5;f.iceDashHit=true;addEffect(other.x+20,other.y+50,"#b8faff",80,8,22);burst(other.x+20,other.y+45,"#b8faff",26)}}}
-updateWizardFoot(f,other);
+updateWizardFoot(f,other);updateMelonMeteor(f,other);
 if(f.megaRush>0){f.megaRush--;f.vx=f.megaDirX*9.5;f.vy=f.megaDirY*7;f.rotation+=f.megaDirX*.34;if(frame%7===0&&Math.abs((other.x+20)-(f.x+20))<82&&Math.abs(f.y-other.y)<110){if(hit(other,5,f.face,.85)){f.megaHits++;burst(other.x+20,other.y+50,"#ff9dbd",12)}}if(f.megaRush===0){f.vx=f.megaDirX*5;f.vy=f.megaDirY*5;f.rotation=0;if(Math.abs((other.x+20)-(f.x+20))<120&&Math.abs(f.y-other.y)<135)hit(other,12,f.megaDirX,1.6,f.megaDirY)}}
 let left=isPlayer?(keys.a||keys.arrowleft||mobileKeys.left):false,right=isPlayer?(keys.d||keys.arrowright||mobileKeys.right):false;
 if(f.stun===0&&f.iceDash===0&&f.megaRush===0&&f.downBTimer===0&&f.spawn===0){if(isPlayer){if(left){f.vx-=.78;f.face=-1}if(right){f.vx+=.78;f.face=1}}
 else{let diff=other.x-f.x,level=document.getElementById("difficulty").value;if(Math.abs(diff)>78){f.vx+=Math.sign(diff)*(f.color==="blue"?.42:.34);f.face=Math.sign(diff)}let chance=level==="hard"?.025:level==="medium"?.015:.008;if(Math.random()<chance&&f.jumps<2&&f.y>100)jump(f);if(Math.abs(diff)<105&&f.attack===0&&Math.random()<(level==="hard"?.045:.027))attack(f,other);if(f.wasGrounded&&Math.abs(diff)<115&&f.attack===0&&Math.random()<(level==="hard"?.012:.006))attack(f,other,true);if(!f.wasGrounded&&diff*f.face>0&&diff*f.face<95&&f.attack===0&&Math.random()<(level==="hard"?.018:.009))attack(f,other,true);if(Math.abs(diff)<340&&f.specialCooldown===0&&Math.random()<(level==="hard"?.012:.006))special(f);if(f.charge>=100&&Math.random()<.008)ultimate(f,other)}}
 if(f.shield>0){f.vx*=.72}else if(f.iceDash===0&&f.megaRush===0&&f.downBTimer===0){f.vx*=.84}
 f.vx=Math.max(-15,Math.min(15,f.vx));f.x+=f.vx;f.vy+=.55;f.y+=f.vy;
-for(let p of platforms){if(f.vy>=0&&f.x+f.w>p.x&&f.x<p.x+p.w&&f.y+f.h>=p.y&&f.y+f.h-f.vy<=p.y){if(!f.wasGrounded&&f.jumps>0){f.landBounce=7;burst(f.x+20,p.y,"#d7faff",5)}f.y=p.y-f.h;f.vy=0;f.jumps=0;grounded=true}}
+if(f.dropTimer>0)f.dropTimer--;for(let p of platforms){if(f.dropTimer>0&&p===f.dropPlatformObj)continue;if(f.vy>=0&&f.x+f.w>p.x&&f.x<p.x+p.w&&f.y+f.h>=p.y&&f.y+f.h-f.vy<=p.y){if(!f.wasGrounded&&f.jumps>0){f.landBounce=7;burst(f.x+20,p.y,"#d7faff",5)}f.y=p.y-f.h;f.vy=0;f.jumps=0;grounded=true}}
 f.wasGrounded=grounded;if(f.landBounce>0)f.landBounce--;
 if(f.spinRemaining>0){let step=Math.min(Math.abs(f.spin),f.spinRemaining);f.rotation+=Math.sign(f.spin)*step;f.spinRemaining-=step;if(f.spinRemaining<=0)f.spin=0}else if(Math.abs(f.spin)>.015){f.rotation+=f.spin;f.spin*=.91}else if(f.stun===0&&f.iceDash===0&&f.megaRush===0){f.rotation*=.82;if(Math.abs(f.rotation)<.025)f.rotation=0}
 if(f.y>600||f.x+f.w<-75||f.x>1035)loseLife(f);
@@ -220,6 +260,6 @@ function drawEffects(){particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/3
 function updateHUD(){document.getElementById("ph").style.width=Math.max(0,player.hp)+"%";document.getElementById("eh").style.width=Math.max(0,enemy.hp)+"%";document.getElementById("ps").textContent=Math.ceil(player.hp)+" HP · "+player.lives+" lives · "+Math.floor(player.damage)+"% damage";document.getElementById("es").textContent=Math.ceil(enemy.hp)+" HP · "+enemy.lives+" lives · "+Math.floor(enemy.damage)+"% damage";document.getElementById("pc").textContent=Math.floor(player.charge)+"%";document.getElementById("ec").textContent=Math.floor(enemy.charge)+"%";document.getElementById("pcbar").style.width=player.charge+"%";document.getElementById("ecbar").style.width=enemy.charge+"%"}
 function loop(){if(!running)return;frame++;drawBackground();drawPlatforms();updateFighter(player,enemy,true);updateFighter(enemy,player,false);updateProjectiles();updateSmashBall();drawSmashBall();drawBottle(player);drawBottle(enemy);drawProjectiles();particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--});particles=particles.filter(p=>p.life>0);effects.forEach(e=>e.life--);effects=effects.filter(e=>e.life>0);drawEffects();drawKOEffect();updateHUD();requestAnimationFrame(loop)}
 function mobile(a){if(a==="left"||a==="right"||a==="up"||a==="down"){mobileKeys[a]=true;keys[a==="up"?"arrowup":a==="down"?"arrowdown":a]=true;setTimeout(()=>{mobileKeys[a]=false;keys[a==="up"?"arrowup":a==="down"?"arrowdown":a]=false},350)}if(a==="jump")jump(player);if(a==="attack")attack(player,enemy);if(a==="downAttack")attack(player,enemy,true);if(a==="special")special(player);if(a==="shield")player.shield=25;if(a==="ultimate")ultimate(player,enemy)}
-document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();keys[k]=true;if(!running)return;if(e.key===" "){e.preventDefault();if(!e.repeat)jump(player)}if(k==="j"&&!e.repeat)attack(player,enemy);if(k==="h"&&!e.repeat)attack(player,enemy,true);if(k==="k"&&!e.repeat)special(player);if(k==="l")player.shield=25;if(k==="u"&&!e.repeat)ultimate(player,enemy)});
+document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();keys[k]=true;if(!running)return;if(k==="s"&&!e.repeat&&player.wasGrounded){e.preventDefault();player.dropPlatformObj=platforms.find(p=>player.x+player.w>p.x&&player.x<p.x+p.w&&Math.abs(player.y+player.h-p.y)<3)||null;player.dropTimer=12;player.y+=7;player.vy=3;player.wasGrounded=false;return}if(e.key===" "){e.preventDefault();if(!e.repeat)jump(player)}if(k==="j"&&!e.repeat)attack(player,enemy);if(k==="h"&&!e.repeat)attack(player,enemy,true);if(k==="k"&&!e.repeat)special(player);if(k==="l")player.shield=25;if(k==="u"&&!e.repeat)ultimate(player,enemy)});
 document.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
 </script></body></html>
