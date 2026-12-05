@@ -72,43 +72,72 @@ function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase
 async function createOnlineRoom(){try{await ensureOnlineAuth();const code=makeRoomCode();const ref=onlineDb.ref("rooms/"+code);const result=await ref.transaction(current=>current===null?{host:onlineUser.uid,guest:null,status:"waiting",createdAt:firebase.database.ServerValue.TIMESTAMP}:undefined);if(!result.committed)throw Error("That code was just taken. Please try again.");onlineRoomRef=ref;onlineRole="host";document.getElementById("roomCode").value=code;onlineStatus("Room "+code+" created. Waiting for your friend to join…");ref.child("guest").on("value",snap=>{if(snap.val())onlineStatus("PLAYER 2 CONNECTED! Room "+code+" is ready. Online battle gameplay is the next connection step.");});}catch(e){onlineStatus("Could not create room: "+explainFirebaseError(e));}}
 async function joinOnlineRoom(){
   try{
-    await ensureOnlineAuth();
-    const code=document.getElementById("roomCode").value.trim().toUpperCase();
-    if(!/^[A-Z0-9]{6}$/.test(code))throw Error("Enter the six-character room code.");
-    const ref=onlineDb.ref("rooms/"+code);
-    onlineStatus("Checking room "+code+"…");
+    const user = await ensureOnlineAuth();
+    const code = document.getElementById("roomCode").value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(code)) throw new Error("Enter the six-character room code.");
 
-    const before=await ref.get();
-    if(!before.exists())throw Error("No room exists with code "+code+". Check the code on the host screen.");
-    const room=before.val()||{};
-    if(!room.host)throw Error("This room has no host recorded. Ask the host to create a new room.");
-    if(room.host===onlineUser.uid)throw Error("You are already the host of this room. Join from a different device or browser.");
-    if(room.guest)throw Error("This room already has a second player.");
-    if(String(room.status||"").toLowerCase()!=="waiting")throw Error("This room is not waiting for a player (status: "+String(room.status||"missing") +").");
+    const ref = onlineDb.ref("rooms/" + code);
+    onlineStatus("Checking room " + code + "…");
 
-    const result=await ref.transaction(current=>{
-      if(!current)return;
-      const status=String(current.status||"").toLowerCase();
-      const guest=current.guest;
-      if(status!=="waiting" || (guest!==null && guest!==undefined && guest!=="") || current.host===onlineUser.uid)return;
-      return Object.assign({},current,{guest:onlineUser.uid,status:"ready",guestJoinedAt:firebase.database.ServerValue.TIMESTAMP});
-    },undefined,false);
+    const before = await ref.get();
+    if(!before.exists()) throw new Error("No room exists with code " + code + ". Check the code on the host screen.");
+
+    const room = before.val() || {};
+    if(!room.host) throw new Error("This room has no host recorded. Ask the host to create a new room.");
+    if(room.host === user.uid) throw new Error("You are already the host of this room. Join from a different device or browser.");
+    if(room.guest) throw new Error("This room already has a second player.");
+    if(String(room.status || "").trim().toLowerCase() !== "waiting")
+      throw new Error("This room is not waiting for a player (status: " + String(room.status || "missing") + ").");
+
+    // Claim the room atomically. Keep the transaction payload to ordinary
+    // values; the join timestamp is added after the claim succeeds.
+    const result = await ref.transaction(current => {
+      if(!current) return;
+      const currentStatus = String(current.status || "").trim().toLowerCase();
+      const currentGuest = current.guest;
+      if(currentStatus !== "waiting") return;
+      if(currentGuest !== null && currentGuest !== undefined && currentGuest !== "") return;
+      if(current.host === user.uid) return;
+
+      return Object.assign({}, current, {
+        guest: user.uid,
+        status: "ready"
+      });
+    }, undefined, false);
 
     if(!result.committed){
-      const latest=await ref.get();
-      const latestRoom=latest.val()||{};
-      if(!latest.exists())throw Error("The room was deleted before you could join.");
-      if(latestRoom.guest)throw Error("Another player joined this room first. Ask the host for a new room code.");
-      if(String(latestRoom.status||"").toLowerCase()!=="waiting")throw Error("The room is no longer waiting (status: "+String(latestRoom.status||"missing") +").");
-      throw Error("Firebase did not accept the room update. Check the Realtime Database rules allow an authenticated guest to write their UID to rooms/"+code+"/guest.");
+      const latestSnap = await ref.get();
+      const latestRoom = latestSnap.val() || {};
+      if(!latestSnap.exists()) throw new Error("The room was deleted before you could join.");
+      if(latestRoom.guest) throw new Error("Another player joined this room first. Ask the host for a new room code.");
+      if(String(latestRoom.status || "").trim().toLowerCase() !== "waiting")
+        throw new Error("The room is no longer waiting (status: " + String(latestRoom.status || "missing") + ").");
+      throw new Error("The room claim was not committed. Firebase Rules may be blocking the guest write.");
     }
 
-    onlineRoomRef=ref;
-    onlineRole="guest";
-    onlineStatus("Joined room "+code+"! Waiting for the host to start the online match…");
+    onlineRoomRef = ref;
+    onlineRole = "guest";
+
+    // Timestamp is non-essential; failure here must not undo a successful join.
+    ref.update({guestJoinedAt: Date.now()}).catch(err =>
+      console.warn("Could not save guest join timestamp:", err)
+    );
+
+    onlineStatus("Joined room " + code + "! Player 2 connected. Waiting for the host to start the online match…");
+    ref.child("host").once("value").then(snap => {
+      if(!snap.exists()) onlineStatus("Joined, but the host record could not be confirmed.");
+    }).catch(err => console.warn("Host confirmation read failed:", err));
+
   }catch(e){
-    console.error("Quikshot join room failed:",e);
-    onlineStatus("Could not join: "+explainFirebaseError(e));
+    console.error("Quikshot join room failed:", {
+      code: e && e.code ? e.code : "client",
+      message: e && e.message ? e.message : String(e),
+      userUid: onlineUser ? onlineUser.uid : null
+    });
+    const detail = e && e.code === "PERMISSION_DENIED"
+      ? "Firebase blocked the guest write. Check that the Realtime Database Rules are published on the same database URL used by this game."
+      : explainFirebaseError(e);
+    onlineStatus("Could not join: " + detail);
   }
 }
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
