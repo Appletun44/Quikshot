@@ -71,14 +71,14 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 <script>
 const firebaseConfig={apiKey:"AIzaSyCHefP6W3F3xzAZysht8hvAu0tLAQEE6Ew",authDomain:"quikshot.firebaseapp.com",databaseURL:"https://quikshot-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"quikshot",storageBucket:"quikshot.firebasestorage.app",messagingSenderId:"314946617989",appId:"1:314946617989:web:26871871a3c6230bac5fec",measurementId:"G-GWB77C1EFB"};
 let onlineApp=null,onlineDb=null,onlineUser=null,onlineRoomRef=null,onlineRole=null,onlineAuthPromise=null,onlinePlayersRef=null,onlineStatusRef=null,onlineGameRef=null,onlineInputsRef=null;
-let onlineBattleActive=false,onlineGameState=null,onlineInputs={},onlineSetupRef=null,onlineSetupData={},onlineLocalInput={left:false,right:false,up:false,down:false,jump:false,attack:false,special:false,counter:false,shield:false,ultimate:false,drop:false},onlineLastInputWrite=0,onlineHostTimer=null,onlineRenderFrame=null,onlineSeenStarted=false;
+let onlineBattleActive=false,onlineGameState=null,onlineInputs={},onlineSetupRef=null,onlineSetupData={},onlineStockRef=null,onlineStockSyncBound=false,onlineLocalInput={left:false,right:false,up:false,down:false,jump:false,attack:false,special:false,counter:false,shield:false,ultimate:false,drop:false},onlineLastInputWrite=0,onlineHostTimer=null,onlineRenderFrame=null,onlineSeenStarted=false;
 const ONLINE_MAX_PLAYERS=8;
 try{if(!window.firebase)throw new Error("Firebase SDK did not load.");onlineApp=firebase.apps.length?firebase.app():firebase.initializeApp(firebaseConfig);onlineDb=firebase.database(onlineApp);}catch(e){console.error("Super Smack Bros. Firebase initialization failed:",e);}
 function onlineStatus(t){const el=document.getElementById("onlineStatus");if(el)el.textContent=t;}
 function explainFirebaseError(e){const code=(e&&e.code)||"unknown",message=(e&&e.message)||String(e);console.error("Super Smack Bros. Firebase error",{code,message,projectId:firebaseConfig.projectId,authDomain:firebaseConfig.authDomain});if(code.includes("api-key-not-valid")||message.includes("api-key-not-valid"))return "Firebase rejected the API key ("+code+"). This is a Google/Firebase project-key issue, not a Realtime Database Rules issue. Verify the key belongs to project quikshot and permits Identity Toolkit API and Token Service API.";if(code==="auth/operation-not-allowed")return "Anonymous sign-in is disabled. Enable Anonymous in Firebase Authentication.";if(code==="auth/network-request-failed")return "Firebase could not be reached. Check your internet connection or browser network filtering.";return "Firebase error ("+code+"): "+message;}
 async function ensureOnlineAuth(){if(!onlineApp||!onlineDb)throw new Error("Firebase SDK failed to initialize. Check the browser console.");if(onlineUser)return onlineUser;if(!onlineAuthPromise){onlineAuthPromise=firebase.auth(onlineApp).signInAnonymously().then(cred=>(onlineUser=cred.user)).catch(err=>{onlineAuthPromise=null;throw err;});}return onlineAuthPromise;}
 function openOnlineLobby(){document.getElementById("menu").classList.add("hidden");document.getElementById("onlineLobby").classList.remove("hidden");ensureOnlineAuth().then(()=>onlineStatus("Connected. Create a room or enter your friend’s code.")).catch(e=>onlineStatus("Connection error: "+explainFirebaseError(e)));}
-function stopOnlinePlayerWatch(){if(onlinePlayersRef){onlinePlayersRef.off();onlinePlayersRef=null;}if(onlineStatusRef){onlineStatusRef.off();onlineStatusRef=null;}if(onlineGameRef){onlineGameRef.off();onlineGameRef=null;}if(onlineInputsRef){onlineInputsRef.off();onlineInputsRef=null;}if(onlineSetupRef){onlineSetupRef.off();onlineSetupRef=null;}if(onlineHostTimer){clearInterval(onlineHostTimer);onlineHostTimer=null;}if(onlineRenderFrame){cancelAnimationFrame(onlineRenderFrame);onlineRenderFrame=null;}}
+function stopOnlinePlayerWatch(){if(onlinePlayersRef){onlinePlayersRef.off();onlinePlayersRef=null;}if(onlineStatusRef){onlineStatusRef.off();onlineStatusRef=null;}if(onlineStockRef){onlineStockRef.off();onlineStockRef=null;}if(onlineGameRef){onlineGameRef.off();onlineGameRef=null;}if(onlineInputsRef){onlineInputsRef.off();onlineInputsRef=null;}if(onlineSetupRef){onlineSetupRef.off();onlineSetupRef=null;}if(onlineHostTimer){clearInterval(onlineHostTimer);onlineHostTimer=null;}if(onlineRenderFrame){cancelAnimationFrame(onlineRenderFrame);onlineRenderFrame=null;}}
 function closeOnlineLobby(){stopOnlinePlayerWatch();if(onlineRoomRef&&onlineRole==="host")onlineRoomRef.remove().catch(()=>{});onlineRoomRef=null;onlineRole=null;onlineSetupData={};document.getElementById("onlineRoster").textContent="";const startBtn=document.getElementById("onlineStartButton");if(startBtn){startBtn.classList.add("hidden");startBtn.disabled=false;startBtn.textContent="START FFA BATTLE";}document.getElementById("onlineLobby").classList.add("hidden");document.getElementById("menu").classList.remove("hidden");}
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
 function fighterLabel(color){return color==="blue"?"BLUE LEMON FROST":"MELON SQUEEZE";}
@@ -110,12 +110,28 @@ function voteOnlineMap(map){
     refreshOnlineSetupUI();
   }).catch(e=>onlineStatus("Could not save map vote: "+explainFirebaseError(e)));
 }
+function applyOnlineStockControl(){
+  const sel=document.getElementById("onlineStockCount");if(!sel)return;
+  const host=onlineRole==="host";
+  sel.disabled=!host;
+  sel.title=host?"The host chooses the stock count for everyone.":"Only the host can choose stocks for this match.";
+  const label=sel.closest(".setup-row");
+  if(label){let note=label.querySelector(".stock-note");if(!note){note=document.createElement("small");note.className="stock-note";note.style.cssText="display:block;color:#cde8ff;font-size:12px;margin-top:4px";label.appendChild(note);}note.textContent=host?"HOST SETTING · applies to every player":"HOST CHOOSES STOCKS · shared by everyone";}
+  if(!onlineStockSyncBound){onlineStockSyncBound=true;sel.addEventListener("change",()=>{if(onlineRole==="host"&&onlineRoomRef)onlineRoomRef.child("settings/stocks").set(Number(sel.value)).catch(e=>onlineStatus("Could not save stocks: "+explainFirebaseError(e)));});}
+}
+function watchOnlineStockSetting(ref){
+  if(onlineStockRef){onlineStockRef.off();onlineStockRef=null;}
+  onlineStockRef=ref.child("settings/stocks");
+  onlineStockRef.on("value",snap=>{const sel=document.getElementById("onlineStockCount");if(sel&&snap.exists()){const n=String(snap.val());if(["1","2","3","4","5"].includes(n))sel.value=n;}},err=>onlineStatus("Stock setting sync error: "+explainFirebaseError(err)));
+  applyOnlineStockControl();
+}
 function watchOnlinePlayers(ref,code){
   stopOnlinePlayerWatch();
   onlinePlayersRef=ref.child("players");
   onlinePlayersRef.on("value",snap=>{
     const players=snap.val()||{};
     const entries=Object.entries(players);
+    applyOnlineStockControl();
     const roster=document.getElementById("onlineRoster");
     if(roster)roster.textContent="FIGHTERS ("+entries.length+"/"+ONLINE_MAX_PLAYERS+"): "+entries.map(([uid,p],i)=>"P"+(i+1)+" "+((p&&p.name)||"PLAYER")).join(" · ");
     const startBtn=document.getElementById("onlineStartButton");
@@ -136,6 +152,7 @@ function watchOnlinePlayers(ref,code){
   onlineSetupRef=ref.child("inputs");
   onlineSetupRef.on("value",snap=>{onlineSetupData=snap.val()||{};refreshOnlineSetupUI();},err=>onlineStatus("Setup sync error: "+explainFirebaseError(err)));
   refreshOnlineSetupUI();
+  watchOnlineStockSetting(ref);
   onlineGameRef=ref.child("gameState");
   onlineGameRef.on("value",snap=>{if(snap.exists()){onlineGameState=snap.val();if(!onlineBattleActive&&onlineGameState.started)enterOnlineBattle();}},err=>onlineStatus("Battle sync error: "+explainFirebaseError(err)));
 }
@@ -145,14 +162,14 @@ async function createOnlineRoom(){
     const code=makeRoomCode();
     const ref=onlineDb.ref("rooms/"+code);
     const hostRecord={name:fighterLabel(selected),color:selected,role:"host",joinedAt:Date.now()};
-    const roomData={host:user.uid,players:{[user.uid]:hostRecord},status:"waiting",capacity:ONLINE_MAX_PLAYERS,mode:"ffa",createdAt:firebase.database.ServerValue.TIMESTAMP};
+    const roomData={host:user.uid,players:{[user.uid]:hostRecord},status:"waiting",capacity:ONLINE_MAX_PLAYERS,mode:"ffa",settings:{stocks:Number(document.getElementById("onlineStockCount")?.value||3)},createdAt:firebase.database.ServerValue.TIMESTAMP};
     const result=await ref.transaction(current=>current===null?roomData:undefined);
     if(!result.committed)throw Error("That code was just taken. Please try again.");
-    onlineRoomRef=ref;onlineRole="host";
+    onlineRoomRef=ref;onlineRole="host";applyOnlineStockControl();
     document.getElementById("roomCode").value=code;
     const startBtn=document.getElementById("onlineStartButton");
     if(startBtn){startBtn.classList.remove("hidden");startBtn.disabled=true;startBtn.textContent="WAITING FOR 2 PLAYERS… (1/2)";}
-    onlineStatus("ROOM "+code+" CREATED · SHARE THE CODE. START WILL UNLOCK WHEN A FRIEND JOINS.");
+    applyOnlineStockControl();onlineStatus("ROOM "+code+" CREATED · SHARE THE CODE. HOST STOCK SETTING APPLIES TO EVERYONE.");
     watchOnlinePlayers(ref,code);
   }catch(e){onlineStatus("Could not create room: "+explainFirebaseError(e));}
 }
@@ -171,7 +188,7 @@ async function joinOnlineRoom(){
     if(String(room.status||"").toLowerCase()!=="waiting")throw new Error("This room is no longer accepting players.");
     const players=room.players||{};
     if(players[user.uid]){
-      onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);saveOnlineSetup().catch(()=>{});return;
+      onlineRoomRef=ref;onlineRole="player";applyOnlineStockControl();watchOnlinePlayers(ref,code);saveOnlineSetup().catch(()=>{});return;
     }
     if(Object.keys(players).length>=ONLINE_MAX_PLAYERS)throw new Error("This room is full. The maximum is 8 players.");
     const playerRef=ref.child("players/"+user.uid);
@@ -182,12 +199,12 @@ async function joinOnlineRoom(){
       const latestRoom=latest.val()||{};
       const latestPlayers=latestRoom.players||{};
       if(latestPlayers[user.uid]){
-        onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);saveOnlineSetup().catch(()=>{});return;
+        onlineRoomRef=ref;onlineRole="player";applyOnlineStockControl();watchOnlinePlayers(ref,code);saveOnlineSetup().catch(()=>{});return;
       }
       if(Object.keys(latestPlayers).length>=ONLINE_MAX_PLAYERS)throw new Error("This room filled up before you joined. Ask the host for another code.");
       throw new Error("Firebase did not save your player slot. Check that the updated 8-player Firebase Rules have been published.");
     }
-    onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);
+    onlineRoomRef=ref;onlineRole="player";applyOnlineStockControl();watchOnlinePlayers(ref,code);
   }catch(e){
     console.error("Super Smack Bros. join room failed:",{code:e&&e.code?e.code:"client",message:e&&e.message?e.message:String(e),userUid:onlineUser?onlineUser.uid:null});
     const detail=e&&e.code==="PERMISSION_DENIED"?"Firebase blocked your player slot. Publish the updated 8-player Realtime Database Rules.":explainFirebaseError(e);
@@ -200,14 +217,14 @@ function startOnlineBattle(){
   const startBtn=document.getElementById("onlineStartButton");
   if(startBtn)startBtn.disabled=true;
   onlineStatus("Preparing the FFA match…");
-  Promise.all([onlineRoomRef.child("players").get(),onlineRoomRef.child("inputs").get()]).then(([playerSnap,inputSnap])=>{
+  Promise.all([onlineRoomRef.child("players").get(),onlineRoomRef.child("inputs").get(),onlineRoomRef.child("settings/stocks").get()]).then(([playerSnap,inputSnap,stockSnap])=>{
     const players=playerSnap.val()||{},setup=inputSnap.val()||{},entries=Object.entries(players);
     if(entries.length<2){onlineStatus("At least 2 players are needed to start.");if(startBtn)startBtn.disabled=false;return;}
     const votes={sky:0,space:0,tropical:0,mountain:0};
     entries.forEach(([uid])=>{const vote=setup[uid]?.mapVote;if(votes[vote]!==undefined)votes[vote]++;});
     const maxVotes=Math.max(...Object.values(votes)),tied=Object.keys(votes).filter(k=>votes[k]===maxVotes);
     const chosenArena=tied.includes("sky")?"sky":tied[0];
-    const stockCount=Number(document.getElementById("onlineStockCount")?.value||3);
+    const stockCount=Number(stockSnap.val()||document.getElementById("onlineStockCount")?.value||3);
     const fighters={};
     entries.forEach(([uid,p],i)=>{
       const color=setup[uid]?.character||p.color||"blue";
@@ -262,14 +279,19 @@ function onlineHostStep(){
     });projectiles=projectiles.filter(p=>p.life>0&&p.x>-30&&p.x<990);
     // Shared stage hazards, pickups, particles and special-item logic from the VS COMPUTER engine.
     if(ids.length){player=fs[ids[0]];enemy=fs[onlineNearestOpponent(ids[0],fs)?.id]||player;updateSmashBall();updateItems();}
+    // Run the same transient visual-effect lifecycle as the VS COMPUTER loop.
+    // Without this, particles from moves such as Blue's special never expire online.
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life--;});
+    particles=particles.filter(p=>p.life>0).slice(-90);
+    effects.forEach(e=>e.life--);effects=effects.filter(e=>e.life>0).slice(-55);
   }finally{loseLife=originalLoseLife;}
   const alive=ids.filter(id=>fs[id].lives>0);if(alive.length<=1){state.winner=alive.length?fs[alive[0]].name:"NO WINNER";state.message="WINNER: "+state.winner;}
-  state.projectiles=projectiles.map(p=>({x:p.x,y:p.y,vx:p.vx,vy:p.vy,life:p.life,radius:p.radius,color:p.color,charged:!!p.charged}));state.particles=particles.slice(-220);state.effects=effects.slice(-120);state.koEffect=koEffect;state.updatedAt=Date.now();onlineGameState=state;
-  if(state.frame%2===0)onlineRoomRef.child("gameState").set(state).catch(e=>{document.getElementById("message").textContent="Host sync error: "+(e.code||e.message);});
+  state.projectiles=projectiles.map(p=>({x:p.x,y:p.y,vx:p.vx,vy:p.vy,life:p.life,radius:p.radius,color:p.color,charged:!!p.charged}));state.particles=particles.slice(-90);state.effects=effects.slice(-55);state.koEffect=koEffect;state.updatedAt=Date.now();onlineGameState=state;
+  if(state.frame%3===0)onlineRoomRef.child("gameState").set(state).catch(e=>{document.getElementById("message").textContent="Host sync error: "+(e.code||e.message);});
 }
 function onlineRenderStep(){
   if(!onlineBattleActive)return;const state=onlineGameState;
-  if(state&&state.fighters){arena=state.arena||"sky";frame=state.frame||0;drawBackground();drawScenery();drawPlatforms();const fs=state.fighters,ids=Object.keys(fs);ids.forEach(uid=>{const f=fs[uid];if(f.lives<=0)return;player=f;enemy=fs[onlineNearestOpponent(uid,fs)?.id]||f;drawBottle(f);});
+  if(state&&state.fighters){arena=state.arena||"sky";frame=state.frame||0;drawBackground();drawPlatforms();const fs=state.fighters,ids=Object.keys(fs);ids.forEach(uid=>{const f=fs[uid];if(f.lives<=0)return;player=f;enemy=fs[onlineNearestOpponent(uid,fs)?.id]||f;drawBottle(f);});
     (state.projectiles||[]).forEach(p=>{ctx.save();ctx.shadowColor=p.charged?"#ff477f":"#ff9dbd";ctx.shadowBlur=p.charged?35:22;ctx.fillStyle=p.charged?"#ff477f":"#ff9dbd";ctx.beginPath();ctx.arc(p.x,p.y,p.radius||13,0,Math.PI*2);ctx.fill();ctx.restore();});
     if(onlineRole==="host"){drawSmashBall();drawItems();}if(onlineRole!=="host"){particles=state.particles||[];effects=state.effects||[];koEffect=state.koEffect||null;}drawEffects();drawKOEffect();
     const mine=fs[onlineUser?.uid]||fs[ids[0]],others=ids.filter(id=>id!==(onlineUser?.uid||ids[0])).map(id=>fs[id]).filter(f=>f.lives>0);const rival=others[0]||mine;
