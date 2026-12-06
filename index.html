@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QUIKSHOT - Bottle Battle</title>
+<title>SUPER SMACK BROS. - Bottle Battle</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080d20;color:#fff;font-family:Arial,sans-serif;text-align:center}
 h1{font-size:clamp(34px,6vw,54px);letter-spacing:5px;margin:14px 0;color:#65edff;text-shadow:0 0 12px #00bfff,0 0 30px #007bff}
@@ -32,7 +32,7 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 </style>
 </head>
 <body>
-<h1>QUIKSHOT</h1><p class="small">THE ULTIMATE BOTTLE BATTLE</p>
+<h1>SUPER SMACK BROS.</h1><p class="small">THE ULTIMATE BOTTLE BATTLE</p>
 <div id="menu" class="panel">
 <h2>CHOOSE YOUR FIGHTER</h2><div class="fighters">
 <div class="fighter"><img src="2.png" alt="Blue Lemon Frost"><h3>BLUE LEMON FROST</h3><p>Fast fighter · quick combos · chasing Ice Dash<br><b>Ultimate: ARCTIC OVERLOAD</b></p><button onclick="choose('blue')">SELECT</button></div>
@@ -40,10 +40,10 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 </div><h2>GAME MODE</h2><button onclick="setMode(false);showArenas()">VS COMPUTER</button><button onclick="setMode(true);showArenas()">TOURNAMENT</button><button onclick="openOnlineLobby()">ONLINE</button>
 </div>
 <div id="onlineLobby" class="hidden">
-<h2>ONLINE BATTLE</h2><p class="small">Create a private room or join a friend with their room code.</p>
+<h2>ONLINE BATTLE</h2><p class="small">Create a private room or join a friend with their room code.</p><p class="small"><b>UP TO 8 PLAYERS · FREE-FOR-ALL</b></p>
 <button onclick="createOnlineRoom()">CREATE ROOM</button>
 <div style="margin:12px"><input id="roomCode" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"/><br><button onclick="joinOnlineRoom()">JOIN ROOM</button></div>
-<div id="onlineStatus" aria-live="polite">Connecting to QUIKSHOT online…</div>
+<div id="onlineStatus" aria-live="polite">Connecting to SUPER SMACK BROS. online…</div>
 <button onclick="closeOnlineLobby()">BACK</button>
 </div>
 <div id="arenas" class="panel hidden"><h2>CHOOSE YOUR ARENA</h2>
@@ -61,74 +61,82 @@ button:hover{filter:brightness(1.15);transform:translateY(-2px)}.hidden{display:
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyCHefP6W3F3xzAZysht8hvAu0tLAQEE6Ew",authDomain:"quikshot.firebaseapp.com",databaseURL:"https://quikshot-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"quikshot",storageBucket:"quikshot.firebasestorage.app",messagingSenderId:"314946617989",appId:"1:314946617989:web:26871871a3c6230bac5fec",measurementId:"G-GWB77C1EFB"};
-let onlineApp=null,onlineDb=null,onlineUser=null,onlineRoomRef=null,onlineRole=null,onlineAuthPromise=null;
-try{if(!window.firebase)throw new Error("Firebase SDK did not load.");onlineApp=firebase.apps.length?firebase.app():firebase.initializeApp(firebaseConfig);onlineDb=firebase.database(onlineApp);}catch(e){console.error("Quikshot Firebase initialization failed:",e);}
+let onlineApp=null,onlineDb=null,onlineUser=null,onlineRoomRef=null,onlineRole=null,onlineAuthPromise=null,onlinePlayersRef=null;
+const ONLINE_MAX_PLAYERS=8;
+try{if(!window.firebase)throw new Error("Firebase SDK did not load.");onlineApp=firebase.apps.length?firebase.app():firebase.initializeApp(firebaseConfig);onlineDb=firebase.database(onlineApp);}catch(e){console.error("Super Smack Bros. Firebase initialization failed:",e);}
 function onlineStatus(t){const el=document.getElementById("onlineStatus");if(el)el.textContent=t;}
-function explainFirebaseError(e){const code=(e&&e.code)||"unknown",message=(e&&e.message)||String(e);console.error("Quikshot Firebase error",{code,message,projectId:firebaseConfig.projectId,authDomain:firebaseConfig.authDomain});if(code.includes("api-key-not-valid")||message.includes("api-key-not-valid"))return "Firebase rejected the API key ("+code+"). This is a Google/Firebase project-key issue, not a Realtime Database Rules issue. Verify the key belongs to project quikshot and permits Identity Toolkit API and Token Service API.";if(code==="auth/operation-not-allowed")return "Anonymous sign-in is disabled. Enable Anonymous in Firebase Authentication.";if(code==="auth/network-request-failed")return "Firebase could not be reached. Check your internet connection or browser network filtering.";return "Firebase error ("+code+"): "+message;}
+function explainFirebaseError(e){const code=(e&&e.code)||"unknown",message=(e&&e.message)||String(e);console.error("Super Smack Bros. Firebase error",{code,message,projectId:firebaseConfig.projectId,authDomain:firebaseConfig.authDomain});if(code.includes("api-key-not-valid")||message.includes("api-key-not-valid"))return "Firebase rejected the API key ("+code+"). This is a Google/Firebase project-key issue, not a Realtime Database Rules issue. Verify the key belongs to project quikshot and permits Identity Toolkit API and Token Service API.";if(code==="auth/operation-not-allowed")return "Anonymous sign-in is disabled. Enable Anonymous in Firebase Authentication.";if(code==="auth/network-request-failed")return "Firebase could not be reached. Check your internet connection or browser network filtering.";return "Firebase error ("+code+"): "+message;}
 async function ensureOnlineAuth(){if(!onlineApp||!onlineDb)throw new Error("Firebase SDK failed to initialize. Check the browser console.");if(onlineUser)return onlineUser;if(!onlineAuthPromise){onlineAuthPromise=firebase.auth(onlineApp).signInAnonymously().then(cred=>(onlineUser=cred.user)).catch(err=>{onlineAuthPromise=null;throw err;});}return onlineAuthPromise;}
 function openOnlineLobby(){document.getElementById("menu").classList.add("hidden");document.getElementById("onlineLobby").classList.remove("hidden");ensureOnlineAuth().then(()=>onlineStatus("Connected. Create a room or enter your friend’s code.")).catch(e=>onlineStatus("Connection error: "+explainFirebaseError(e)));}
-function closeOnlineLobby(){if(onlineRoomRef&&onlineRole==="host")onlineRoomRef.remove().catch(()=>{});onlineRoomRef=null;onlineRole=null;document.getElementById("onlineLobby").classList.add("hidden");document.getElementById("menu").classList.remove("hidden");}
+function stopOnlinePlayerWatch(){if(onlinePlayersRef){onlinePlayersRef.off();onlinePlayersRef=null;}}
+function closeOnlineLobby(){stopOnlinePlayerWatch();if(onlineRoomRef&&onlineRole==="host")onlineRoomRef.remove().catch(()=>{});onlineRoomRef=null;onlineRole=null;document.getElementById("onlineRoster").textContent="";document.getElementById("onlineLobby").classList.add("hidden");document.getElementById("menu").classList.remove("hidden");}
 function makeRoomCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
-async function createOnlineRoom(){try{await ensureOnlineAuth();const code=makeRoomCode();const ref=onlineDb.ref("rooms/"+code);const result=await ref.transaction(current=>current===null?{host:onlineUser.uid,guest:null,status:"waiting",createdAt:firebase.database.ServerValue.TIMESTAMP}:undefined);if(!result.committed)throw Error("That code was just taken. Please try again.");onlineRoomRef=ref;onlineRole="host";document.getElementById("roomCode").value=code;onlineStatus("Room "+code+" created. Waiting for your friend to join…");ref.child("guest").on("value",snap=>{if(snap.val())onlineStatus("PLAYER 2 CONNECTED! Room "+code+" is ready. Online battle gameplay is the next connection step.");});}catch(e){onlineStatus("Could not create room: "+explainFirebaseError(e));}}
+function fighterLabel(color){return color==="blue"?"BLUE LEMON FROST":"MELON SQUEEZE";}
+function watchOnlinePlayers(ref,code){
+  stopOnlinePlayerWatch();
+  onlinePlayersRef=ref.child("players");
+  onlinePlayersRef.on("value",snap=>{
+    const players=snap.val()||{};
+    const entries=Object.entries(players);
+    const roster=document.getElementById("onlineRoster");
+    if(roster)roster.textContent="FIGHTERS ("+entries.length+"/"+ONLINE_MAX_PLAYERS+"): "+entries.map(([uid,p],i)=>"P"+(i+1)+" "+((p&&p.name)||"PLAYER")).join(" · ");
+    if(onlineRole==="host"){
+      onlineStatus("ROOM "+code+" · "+entries.length+"/"+ONLINE_MAX_PLAYERS+" PLAYERS CONNECTED. SHARE THE CODE WITH YOUR FRIENDS.");
+    }else if(onlineRole==="player"){
+      onlineStatus("JOINED ROOM "+code+" · "+entries.length+"/"+ONLINE_MAX_PLAYERS+" PLAYERS. WAITING FOR THE HOST TO START THE FFA…");
+    }
+  },err=>onlineStatus("Room update error: "+explainFirebaseError(err)));
+}
+async function createOnlineRoom(){
+  try{
+    const user=await ensureOnlineAuth();
+    const code=makeRoomCode();
+    const ref=onlineDb.ref("rooms/"+code);
+    const hostRecord={name:fighterLabel(selected),color:selected,role:"host",joinedAt:Date.now()};
+    const roomData={host:user.uid,players:{[user.uid]:hostRecord},status:"waiting",capacity:ONLINE_MAX_PLAYERS,mode:"ffa",createdAt:firebase.database.ServerValue.TIMESTAMP};
+    const result=await ref.transaction(current=>current===null?roomData:undefined);
+    if(!result.committed)throw Error("That code was just taken. Please try again.");
+    onlineRoomRef=ref;onlineRole="host";
+    document.getElementById("roomCode").value=code;
+    watchOnlinePlayers(ref,code);
+  }catch(e){onlineStatus("Could not create room: "+explainFirebaseError(e));}
+}
 async function joinOnlineRoom(){
   try{
-    const user = await ensureOnlineAuth();
-    const code = document.getElementById("roomCode").value.trim().toUpperCase();
-    if(!/^[A-Z0-9]{6}$/.test(code)) throw new Error("Enter the six-character room code.");
-
-    const ref = onlineDb.ref("rooms/" + code);
-    onlineStatus("Checking room " + code + "…");
-
-    const before = await ref.get();
-    if(!before.exists()) throw new Error("No room exists with code " + code + ". Check the code on the host screen.");
-
-    const room = before.val() || {};
-    if(!room.host) throw new Error("This room has no host recorded. Ask the host to create a new room.");
-    if(room.host === user.uid) throw new Error("You are already the host of this room. Join from a different device or browser.");
-    if(room.guest) throw new Error("This room already has a second player.");
-    if(String(room.status || "").trim().toLowerCase() !== "waiting")
-      throw new Error("This room is not waiting for a player (status: " + String(room.status || "missing") + ").");
-
-    // Claim only the guest field. This avoids aborting a room-level
-    // transaction when the room object has not yet been loaded into the
-    // Realtime Database transaction cache on this device.
-    const guestRef = ref.child("guest");
-    const result = await guestRef.transaction(current => {
-      if(current === null || current === undefined || current === "") return user.uid;
-      return undefined;
-    }, undefined, false);
-
-    if(!result.committed){
-      const latestSnap = await ref.get();
-      const latestRoom = latestSnap.val() || {};
-      if(!latestSnap.exists()) throw new Error("The room was deleted before you could join.");
-      if(latestRoom.guest) throw new Error("Another player joined this room first. Ask the host for a new room code.");
-      if(String(latestRoom.status || "").trim().toLowerCase() !== "waiting")
-        throw new Error("The room is no longer waiting (status: " + String(latestRoom.status || "missing") + ").");
-      throw new Error("Firebase did not commit the guest claim. The room is still waiting and has no guest, so I need to check the deployed game version and database connection.");
+    const user=await ensureOnlineAuth();
+    const code=document.getElementById("roomCode").value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(code))throw new Error("Enter the six-character room code.");
+    const ref=onlineDb.ref("rooms/"+code);
+    onlineStatus("Checking room "+code+"…");
+    const before=await ref.get();
+    if(!before.exists())throw new Error("No room exists with code "+code+". Check the code on the host screen.");
+    const room=before.val()||{};
+    if(!room.host)throw new Error("This room has no host recorded. Ask the host to create a new room.");
+    if(room.host===user.uid)throw new Error("You are already the host of this room. Join from a different device or browser.");
+    if(String(room.status||"").toLowerCase()!=="waiting")throw new Error("This room is no longer accepting players.");
+    const players=room.players||{};
+    if(players[user.uid]){
+      onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);return;
     }
-
-    onlineRoomRef = ref;
-    onlineRole = "guest";
-
-    // The guest field is claimed atomically; now mark the room ready.
-    await ref.update({status: "ready", guestJoinedAt: Date.now()});
-
-    onlineStatus("Joined room " + code + "! Player 2 connected. Waiting for the host to start the online match…");
-    ref.child("host").once("value").then(snap => {
-      if(!snap.exists()) onlineStatus("Joined, but the host record could not be confirmed.");
-    }).catch(err => console.warn("Host confirmation read failed:", err));
-
+    if(Object.keys(players).length>=ONLINE_MAX_PLAYERS)throw new Error("This room is full. The maximum is 8 players.");
+    const playerRef=ref.child("players/"+user.uid);
+    const record={name:fighterLabel(selected),color:selected,role:"player",joinedAt:Date.now()};
+    const result=await playerRef.transaction(current=>current===null?record:undefined,undefined,false);
+    if(!result.committed){
+      const latest=await ref.get();
+      const latestRoom=latest.val()||{};
+      const latestPlayers=latestRoom.players||{};
+      if(latestPlayers[user.uid]){
+        onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);return;
+      }
+      if(Object.keys(latestPlayers).length>=ONLINE_MAX_PLAYERS)throw new Error("This room filled up before you joined. Ask the host for another code.");
+      throw new Error("Firebase did not save your player slot. Check that the updated 8-player Firebase Rules have been published.");
+    }
+    onlineRoomRef=ref;onlineRole="player";watchOnlinePlayers(ref,code);
   }catch(e){
-    console.error("Quikshot join room failed:", {
-      code: e && e.code ? e.code : "client",
-      message: e && e.message ? e.message : String(e),
-      userUid: onlineUser ? onlineUser.uid : null
-    });
-    const detail = e && e.code === "PERMISSION_DENIED"
-      ? "Firebase blocked the guest write. Check that the Realtime Database Rules are published on the same database URL used by this game."
-      : explainFirebaseError(e);
-    onlineStatus("Could not join: " + detail);
+    console.error("Super Smack Bros. join room failed:",{code:e&&e.code?e.code:"client",message:e&&e.message?e.message:String(e),userUid:onlineUser?onlineUser.uid:null});
+    const detail=e&&e.code==="PERMISSION_DENIED"?"Firebase blocked your player slot. Publish the updated 8-player Realtime Database Rules.":explainFirebaseError(e);
+    onlineStatus("Could not join: "+detail);
   }
 }
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
@@ -143,7 +151,7 @@ const tournamentRivals=[
  {name:"FROST FANG",color:"blue",difficulty:"expert"}
 ];
 let tournamentResults=["YOU", "CITRUS CYCLONE", "BERRY BLITZ", "FROST FANG", "AI MATCH", "AI MATCH", "AI MATCH", "AI MATCH"];
-function renderBracket(){const el=document.getElementById("bracket");if(!el)return;const status=(i)=>i<tournamentRound-1?"✓ ADVANCED":i===tournamentRound-1?"▶ CURRENT":"… WAITING";el.innerHTML='<b>QUIKSHOT 8-FIGHTER ELIMINATION BRACKET</b> · Quarter-finals → Semi-finals → Grand final<br>'+tournamentResults.map((n,i)=>'<span style="display:inline-block;margin:2px 7px 2px 0;padding:3px 7px;border-radius:6px;background:'+(i===0?'#174d62':'#26304c')+'">'+n+(i===0?' (YOU)':'')+'</span>').join('')+'<br><b>YOUR RUN:</b> '+["QUARTER-FINAL","SEMI-FINAL","GRAND FINAL"][Math.min(2,tournamentRound-1)]+' · '+(tournamentRound>1?"PREVIOUS ROUND WON · ":"")+status(tournamentRound-1);}
+function renderBracket(){const el=document.getElementById("bracket");if(!el)return;const status=(i)=>i<tournamentRound-1?"✓ ADVANCED":i===tournamentRound-1?"▶ CURRENT":"… WAITING";el.innerHTML='<b>SUPER SMACK BROS. 8-FIGHTER ELIMINATION BRACKET</b> · Quarter-finals → Semi-finals → Grand final<br>'+tournamentResults.map((n,i)=>'<span style="display:inline-block;margin:2px 7px 2px 0;padding:3px 7px;border-radius:6px;background:'+(i===0?'#174d62':'#26304c')+'">'+n+(i===0?' (YOU)':'')+'</span>').join('')+'<br><b>YOUR RUN:</b> '+["QUARTER-FINAL","SEMI-FINAL","GRAND FINAL"][Math.min(2,tournamentRound-1)]+' · '+(tournamentRound>1?"PREVIOUS ROUND WON · ":"")+status(tournamentRound-1);}
 
 // Floating Battlefield-style stage: no solid floor across the screen.
 const stagePlatforms={
