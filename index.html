@@ -89,20 +89,13 @@ async function joinOnlineRoom(){
     if(String(room.status || "").trim().toLowerCase() !== "waiting")
       throw new Error("This room is not waiting for a player (status: " + String(room.status || "missing") + ").");
 
-    // Claim the room atomically. Keep the transaction payload to ordinary
-    // values; the join timestamp is added after the claim succeeds.
-    const result = await ref.transaction(current => {
-      if(!current) return;
-      const currentStatus = String(current.status || "").trim().toLowerCase();
-      const currentGuest = current.guest;
-      if(currentStatus !== "waiting") return;
-      if(currentGuest !== null && currentGuest !== undefined && currentGuest !== "") return;
-      if(current.host === user.uid) return;
-
-      return Object.assign({}, current, {
-        guest: user.uid,
-        status: "ready"
-      });
+    // Claim only the guest field. This avoids aborting a room-level
+    // transaction when the room object has not yet been loaded into the
+    // Realtime Database transaction cache on this device.
+    const guestRef = ref.child("guest");
+    const result = await guestRef.transaction(current => {
+      if(current === null || current === undefined || current === "") return user.uid;
+      return undefined;
     }, undefined, false);
 
     if(!result.committed){
@@ -112,16 +105,14 @@ async function joinOnlineRoom(){
       if(latestRoom.guest) throw new Error("Another player joined this room first. Ask the host for a new room code.");
       if(String(latestRoom.status || "").trim().toLowerCase() !== "waiting")
         throw new Error("The room is no longer waiting (status: " + String(latestRoom.status || "missing") + ").");
-      throw new Error("The room claim was not committed. Firebase Rules may be blocking the guest write.");
+      throw new Error("Firebase did not commit the guest claim. The room is still waiting and has no guest, so I need to check the deployed game version and database connection.");
     }
 
     onlineRoomRef = ref;
     onlineRole = "guest";
 
-    // Timestamp is non-essential; failure here must not undo a successful join.
-    ref.update({guestJoinedAt: Date.now()}).catch(err =>
-      console.warn("Could not save guest join timestamp:", err)
-    );
+    // The guest field is claimed atomically; now mark the room ready.
+    await ref.update({status: "ready", guestJoinedAt: Date.now()});
 
     onlineStatus("Joined room " + code + "! Player 2 connected. Waiting for the host to start the online match…");
     ref.child("host").once("value").then(snap => {
