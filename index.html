@@ -599,7 +599,7 @@ if(f.color==="chimp"){
   f.combo++;f.attack=23;f.attackType="chimpBite";f.chimpBite=23;f.attackAnim=0;
   const dx=(target.x+target.w/2)-(f.x+f.w/2),dy=(target.y+target.h/2)-(f.y+f.h/2);
   const dir=Math.sign(dx)||f.face;f.face=dir;f.attackDirX=dir;f.attackDirY=0;
-  if(Math.abs(dx)<105&&Math.abs(dy)<100&&dx*dir> -12)hit(target,13,dir,1.18,0);
+  if(Math.abs(dx)<112&&Math.abs(dy)<108&&dx*dir> -12){hit(target,17,dir,1.28,-0.72);target.vy=-11.5;target.stun=Math.max(target.stun,9);}
   burst(f.x+f.w/2+dir*27,f.y+f.h/2-5,"#ffffff",12);
   document.getElementById("message").textContent="CHIMPANZINI · BITE!";
   return;
@@ -633,7 +633,7 @@ if(f.color==="chimp"){
   }
   f.specialCooldown=120; // 2.0 seconds at 60 FPS
   const dx=aim.x||f.face,dy=aim.y;
-  projectiles.push({kind:"banana",x:f.x+f.w/2+dx*24,y:f.y+f.h/2+dy*12,vx:dx*8.5,vy:dy*6.2-1.2,owner:f,ownerUid:f.uid||null,color:"chimp",life:115,radius:17,damage:11,force:1.15,returning:false,turnAt:34,hitTarget:null});
+  projectiles.push({kind:"banana",x:f.x+f.w/2+dx*24,y:f.y+f.h/2+dy*12,vx:dx*6.1,vy:0,owner:f,ownerUid:f.uid||null,color:"chimp",life:180,radius:19,damage:12,force:1.18,returning:false,turnAt:42,hitTarget:null,hitCooldown:0});
   burst(f.x+f.w/2,f.y+f.h/2,"#ffe15b",12);
   document.getElementById("message").textContent="CHIMPANZINI · BANANA BOOMERANG!";
   return;
@@ -650,17 +650,18 @@ if(f.color==="blue"){f.iceDash=16;f.iceDashHit=false;f.iceDashDirX=aim.x;f.iceDa
 else{projectiles.push({x:f.x+20+(aim.x||f.face)*25,y:f.y+42+aim.y*18,vx:(aim.x||0)*6.5+(aim.x===0?0:0),vy:aim.y*6.5+(aim.y===0?-2:0),owner:f,color:"red",life:95,bounces:aim.y===0?1:0,radius:15})}}
 function ultimate(f,target){if(!running||f.charge<100||f.spawn>0)return;f.charge=0;f.ultAnim=50;f.ultAnimType=f.color;
 if(f.color==="chimp"){
-  // Ten ground-based mini fighters. They chase, jump, land and use the
-  // same three attack families as their owner. They remain until defeated.
-  f.chimpMinis=Array.from({length:10},(_,i)=>({
-    id:"mini"+i,index:i,x:f.x+f.w/2+(i-4.5)*13,y:f.y+f.h/2,
-    w:25,h:34,hp:100,maxHp:100,vx:0,vy:0,jumps:0,grounded:false,
-    cooldown:12+i*4,attack:0,face:f.face,hurtCooldown:0,moveCycle:i%3
+  // Twenty tougher ground-based mini fighters. Each gets its own approach lane,
+  // movement rhythm and combo sequence so they spread out instead of clumping.
+  f.chimpMinis=Array.from({length:20},(_,i)=>({
+    id:"mini"+i,index:i,x:f.x+f.w/2+((i%10)-4.5)*15,y:f.y+f.h/2+Math.floor(i/10)*-18,
+    w:25,h:34,hp:190,maxHp:190,vx:0,vy:0,jumps:0,grounded:false,
+    cooldown:8+(i%7)*5,attack:0,face:f.face,hurtCooldown:0,moveCycle:i%5,
+    lane:((i%10)-4.5)*19,row:Math.floor(i/10),comboStep:i%3,think:i*3
   }));
-  f.chimpMiniCount=10;f.chimpMiniTimer=0;f.speedBoost=1800;
+  f.chimpMiniCount=20;f.chimpMiniTimer=0;f.speedBoost=1800;
   f.ultAnimType="chimp";
   addEffect(f.x+f.w/2,f.y+f.h/2,"#ffe15b",145,12,34);burst(f.x+f.w/2,f.y+f.h/2,"#ffe15b",42);
-  document.getElementById("message").textContent="CHIMPANZINI · TEN MINI FIGHTERS!";
+  document.getElementById("message").textContent="CHIMPANZINI · TWENTY MINI FIGHTERS!";
   return;
 }
 if(f.color==="tung"){
@@ -685,48 +686,48 @@ if(f.color==="chimp"&&Array.isArray(f.chimpMinis)&&f.chimpMinis.length){
     if(mini.cooldown>0)mini.cooldown--;
     if(mini.attack>0)mini.attack--;
     if(mini.hurtCooldown>0)mini.hurtCooldown--;
-    const mx=mini.x,my=mini.y,tx=other.x+other.w/2,ty=other.y+other.h/2;
-    const dx=tx-mx,dy=ty-my,dist=Math.hypot(dx,dy)||1;
+    mini.think=(mini.think||0)+1;
+    const tx=other.x+other.w/2,ty=other.y+other.h/2;
+    const dx=tx-mini.x,dy=ty-mini.y,dist=Math.hypot(dx,dy)||1;
     mini.face=dx>=0?1:-1;
-    // Walk horizontally with normal gravity; jump to reach elevated opponents.
-    mini.vx+=Math.sign(dx)*0.58;
-    mini.vx=Math.max(-5.8,Math.min(5.8,mini.vx));
-    if(Math.abs(dx)<42)mini.vx*=0.72;
-    if(mini.grounded&&(dy<-34||Math.abs(dx)>120&&Math.random()<0.008)&&mini.jumps<2){
-      mini.vy=-10.5;mini.jumps++;mini.grounded=false;
+    // Assigned staggered lanes keep the 20 fighters spread across the arena.
+    // They use ground movement, gravity, platform landings and double-jumps.
+    const slotX=tx+mini.lane;
+    const approach=slotX-mini.x;
+    mini.vx+=Math.sign(approach)*0.52;
+    mini.vx=Math.max(-5.2,Math.min(5.2,mini.vx));
+    if(Math.abs(approach)<17)mini.vx*=0.78;
+    if(mini.grounded&&(dy<-38||(Math.abs(approach)>75&&mini.think%((mini.index%4)+17)===0))&&mini.jumps<2){
+      mini.vy=-10.8;mini.jumps++;mini.grounded=false;
     }
     mini.vy=Math.min(13,mini.vy+0.55);
-    mini.x+=mini.vx;mini.y+=mini.vy;
-    mini.vx*=0.82;
-    mini.grounded=false;
+    mini.x+=mini.vx;mini.y+=mini.vy;mini.vx*=0.84;mini.grounded=false;
     for(const pl of plats){
       if(mini.vy>=0&&mini.x+mini.w/2>pl.x&&mini.x-mini.w/2<pl.x+pl.w&&mini.y+mini.h/2>=pl.y&&mini.y+mini.h/2-mini.vy<=pl.y){
         mini.y=pl.y-mini.h/2;mini.vy=0;mini.jumps=0;mini.grounded=true;
       }
     }
     mini.x=Math.max(18,Math.min(982,mini.x));
-    // The opponent can fight back and defeat the minis; they have substantial health.
-    if(other.attack>0&&mini.hurtCooldown===0&&Math.abs(dx)<66&&Math.abs(dy)<75){
-      mini.hp-=12;mini.hurtCooldown=22;burst(mini.x,mini.y,"#fff0a8",4);
+    // Opponent attacks can defeat minis, but each has a larger health pool.
+    if(other.attack>0&&mini.hurtCooldown===0&&Math.abs(dx)<68&&Math.abs(dy)<78){
+      mini.hp-=10;mini.hurtCooldown=20;burst(mini.x,mini.y,"#fff0a8",5);
     }
     if(mini.cooldown<=0&&other.lives>0){
-      const ox=tx-mini.x,oy=ty-mini.y,od=Math.hypot(ox,oy);
-      if(od<66){
-        mini.attack=15;hit(other,10,mini.face,1.05,-0.15);
-        burst(tx,ty,"#ffffff",8);mini.cooldown=38;
-      }else if(od<285&&mini.moveCycle%3===1){
+      const od=Math.hypot(tx-mini.x,ty-mini.y);
+      // Rotate through bite -> banana burst -> rising launcher for real combos.
+      const move=(mini.comboStep+mini.index)%3;
+      if(od<88){
+        if(move===0){mini.attack=18;hit(other,15,mini.face,1.18,-0.5);other.vy=Math.min(other.vy,-7.5);}
+        else if(move===1){mini.attack=12;hit(other,9,mini.face,1.05,0);}
+        else {mini.attack=16;hit(other,13,mini.face,1.15,-1);other.vy=-12;other.stun=Math.max(other.stun,8);}
+        burst(tx,ty,"#fff4b0",9);mini.cooldown=27+(mini.index%4)*3;mini.comboStep=(mini.comboStep+1)%3;
+      }else if(od<300&&move===1){
         const dir=mini.face;
-        projectiles.push({kind:"banana",x:mini.x+dir*17,y:mini.y,
-          vx:dir*6.4,vy:0,owner:f,ownerUid:f.uid||null,color:"chimp",
-          life:105,radius:14,damage:12,force:1.05,returning:false,turnAt:45,
-          hitTarget:false,hitCooldown:0,miniId:mini.id});
-        mini.attack=10;mini.cooldown=72;
-      }else if(dy<-45&&od<125){
-        mini.attack=16;hit(other,13,mini.face,1.2,-1);
-        other.vy=-13;other.stun=Math.max(other.stun,12);
-        burst(tx,ty-12,"#ffffff",10);mini.cooldown=52;
+        projectiles.push({kind:"banana",x:mini.x+dir*17,y:mini.y,vx:dir*5.8,vy:0,owner:f,ownerUid:f.uid||null,color:"chimp",life:125,radius:15,damage:10,force:1.05,returning:false,turnAt:34,hitCooldown:0,miniId:mini.id});
+        mini.attack=10;mini.cooldown=58;mini.comboStep=(mini.comboStep+1)%3;
+      }else if(dy<-50&&od<150){
+        mini.attack=16;hit(other,14,mini.face,1.2,-1);other.vy=-13;other.stun=Math.max(other.stun,10);mini.cooldown=42;mini.comboStep=(mini.comboStep+1)%3;
       }
-      mini.moveCycle++;
     }
   }
   const before=f.chimpMinis.length;
@@ -820,17 +821,18 @@ function updateProjectiles(){
       }
       if(p.returning&&owner){
         const tx=owner.x+owner.w/2,ty=owner.y+owner.h/2;
-        const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
-        const speed=6.4;
-        p.vx=dx/d*speed;p.vy=dy/d*speed;
-        if(d<25){p.life=0;return;}
+        // Return along a clean, direct path at a moderate speed.
+        const dx=tx-p.x,dy=ty-p.y;
+        p.vx=(Math.abs(dx)<7?0:Math.sign(dx)*6.1);
+        p.vy=Math.abs(dy)<7?0:Math.sign(dy)*Math.min(3.2,Math.abs(dy)*0.12);
+        if(Math.hypot(dx,dy)<24){p.life=0;return;}
       }
       p.x+=p.vx;p.y+=p.vy;p.life--;
       const touching=target&&Math.abs(p.x-(target.x+target.w/2))<p.radius+target.w/2&&Math.abs(p.y-(target.y+target.h/2))<p.radius+target.h/2;
       if(touching){
         if((p.hitCooldown||0)<=0){
           hit(target,p.damage||12,Math.sign(p.vx)||1,p.force||1);
-          burst(p.x,p.y,"#ffe15b",14);p.hitCooldown=30;
+          burst(p.x,p.y,"#ffe15b",18);p.hitCooldown=30; // burst damage every 0.5 seconds while overlapping
         }else p.hitCooldown--;
       }else p.hitCooldown=0;
       return;
@@ -862,7 +864,7 @@ function drawChimpMinis(owner){
     ctx.restore();
   });
 }
-function drawProjectiles(){projectiles.forEach(p=>{if(p.kind==="banana"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy||0,p.vx||1));ctx.fillStyle="#ffdf35";ctx.strokeStyle="#8b5a16";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-15,7);ctx.quadraticCurveTo(-4,-14,14,-8);ctx.quadraticCurveTo(7,9,-15,7);ctx.fill();ctx.stroke();ctx.restore();return;}if(p.kind==="bat"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy||0,p.vx||1));ctx.strokeStyle="#754018";ctx.lineWidth=12;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(24,0);ctx.stroke();ctx.strokeStyle="#d5a15e";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(24,0);ctx.stroke();ctx.restore();return;}ctx.shadowColor="#ff477f";ctx.shadowBlur=p.charged?35:22;ctx.fillStyle=p.charged?"#ff477f":"#ff9dbd";ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);ctx.fill();if(p.charged){ctx.strokeStyle="#fff0f5";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.radius+5+Math.sin(frame*.5)*3,0,Math.PI*2);ctx.stroke()}ctx.shadowBlur=0})}
+function drawProjectiles(){projectiles.forEach(p=>{if(p.kind==="banana"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy||0,p.vx||1));ctx.lineJoin="round";ctx.fillStyle="#ffd92e";ctx.strokeStyle="#8a5a16";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-19,8);ctx.quadraticCurveTo(-25,-1,-18,-12);ctx.quadraticCurveTo(-7,-23,8,-16);ctx.quadraticCurveTo(19,-10,21,1);ctx.quadraticCurveTo(12,17,-4,18);ctx.quadraticCurveTo(-15,17,-19,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle="#fff19a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,5);ctx.quadraticCurveTo(-4,-11,10,-12);ctx.stroke();ctx.fillStyle="#6b431c";ctx.beginPath();ctx.roundRect(-21,6,6,5,2);ctx.roundRect(17,-1,6,5,2);ctx.fill();ctx.restore();return;}if(p.kind==="bat"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy||0,p.vx||1));ctx.strokeStyle="#754018";ctx.lineWidth=12;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(24,0);ctx.stroke();ctx.strokeStyle="#d5a15e";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(24,0);ctx.stroke();ctx.restore();return;}ctx.shadowColor="#ff477f";ctx.shadowBlur=p.charged?35:22;ctx.fillStyle=p.charged?"#ff477f":"#ff9dbd";ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);ctx.fill();if(p.charged){ctx.strokeStyle="#fff0f5";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.radius+5+Math.sin(frame*.5)*3,0,Math.PI*2);ctx.stroke()}ctx.shadowBlur=0})}
 
 function spawnSmashBall(){
   smashBall={x:110+Math.random()*740,y:65+Math.random()*75,vx:(Math.random()<.5?-1:1)*(2.2+Math.random()*1.8),vy:1.2,r:19,spin:0,glow:0};
